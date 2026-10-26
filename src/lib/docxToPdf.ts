@@ -1,4 +1,3 @@
-import * as fflate from 'fflate';
 import mammoth from 'mammoth';
 import DOMPurify from 'dompurify';
 import { jsPDF } from 'jspdf';
@@ -41,9 +40,10 @@ export const DEFAULT_CONVERSION_OPTIONS: ConversionOptions = {
  * Fallback parser using fflate and native DOMParser to parse word/document.xml directly.
  * Handles headings, paragraphs, bold/italic/underline/strike runs, tables, and embedded images.
  */
-function parseDocxViaOoxmlFallback(arrayBuffer: ArrayBuffer): { html: string; messages: string[] } {
+async function parseDocxViaOoxmlFallback(arrayBuffer: ArrayBuffer): Promise<{ html: string; messages: string[] }> {
+  const { unzipSync, strFromU8 } = await import('fflate');
   const u8 = new Uint8Array(arrayBuffer);
-  const unzipped = fflate.unzipSync(u8);
+  const unzipped = unzipSync(u8);
 
   let docXmlEntry = unzipped['word/document.xml'];
   if (!docXmlEntry) {
@@ -55,7 +55,7 @@ function parseDocxViaOoxmlFallback(arrayBuffer: ArrayBuffer): { html: string; me
     throw new Error('INVALID_DOCX_FILE');
   }
 
-  const xmlText = fflate.strFromU8(docXmlEntry);
+  const xmlText = strFromU8(docXmlEntry);
 
   // Parse image relationships if present
   const relsEntry = unzipped['word/_rels/document.xml.rels'];
@@ -63,7 +63,7 @@ function parseDocxViaOoxmlFallback(arrayBuffer: ArrayBuffer): { html: string; me
 
   if (relsEntry) {
     try {
-      const relsText = fflate.strFromU8(relsEntry);
+      const relsText = strFromU8(relsEntry);
       const relMatches = relsText.matchAll(/<Relationship[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g);
       for (const m of relMatches) {
         const rId = m[1];
@@ -305,7 +305,7 @@ export async function parseDocxToHtml(
   // Secondary Engine: Fallback Native OOXML Extractor if Mammoth failed or returned empty content
   if (!rawHtml || !rawHtml.trim()) {
     try {
-      const fallbackResult = parseDocxViaOoxmlFallback(arrayBuffer);
+      const fallbackResult = await parseDocxViaOoxmlFallback(arrayBuffer);
       rawHtml = fallbackResult.html;
       messages = [...messages, ...fallbackResult.messages];
     } catch (fallbackErr) {
