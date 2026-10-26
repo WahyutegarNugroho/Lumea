@@ -667,7 +667,8 @@ export async function renderDocxToPdfBlob(
 
 /**
  * High-Fidelity Multi-Page PDF Exporter.
- * Converts each rendered docx page element (section.docx) into a clean, complete PDF page without splitting lines.
+ * Converts each rendered docx page element (section.docx) into a clean, complete PDF page without splitting lines,
+ * using exact physical dimensions (points & millimeters) extracted from Word section properties.
  */
 export async function renderDocxPagesToPdfBlob(
   containerEl: HTMLElement,
@@ -695,11 +696,20 @@ export async function renderDocxPagesToPdfBlob(
 
     for (let i = 0; i < totalPages; i++) {
       const pageEl = elementsToRender[i];
-      const rect = pageEl.getBoundingClientRect();
+      const styleAttr = pageEl.getAttribute('style') || '';
+      const widthMatch = styleAttr.match(/width:\s*([0-9.]+)pt/i);
+      const heightMatch = styleAttr.match(/min-height:\s*([0-9.]+)pt/i);
 
-      // Convert page CSS/pixel width and height to mm (96 CSS px = 25.4 mm)
-      const widthMm = rect.width ? Math.round((rect.width * 25.4) / 96) : 210;
-      const heightMm = rect.height ? Math.round((rect.height * 25.4) / 96) : 297;
+      // Parse physical pt dimensions directly from docx-preview's OOXML parsing:
+      // Standard A4 default: 595.3pt x 841.9pt (210mm x 297mm)
+      let widthPt = 595.3;
+      let heightPt = 841.9;
+      if (widthMatch) widthPt = parseFloat(widthMatch[1]);
+      if (heightMatch) heightPt = parseFloat(heightMatch[1]);
+
+      // 1 pt = 25.4 / 72 mm = ~0.352778 mm
+      const widthMm = Math.round((widthPt * 25.4) / 72 * 10) / 10;
+      const heightMm = Math.round((heightPt * 25.4) / 72 * 10) / 10;
       const orientation: PageOrientation = widthMm > heightMm ? 'landscape' : 'portrait';
 
       if (!pdf) {
@@ -717,6 +727,7 @@ export async function renderDocxPagesToPdfBlob(
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff',
+        windowWidth: 1400, // Ensure wide virtual viewport so text does not wrap prematurely
         onclone: (clonedDoc: Document, clonedEl: HTMLElement) => {
           if (clonedDoc.defaultView) {
             const origClonedGCS = clonedDoc.defaultView.getComputedStyle;
@@ -725,6 +736,11 @@ export async function renderDocxPagesToPdfBlob(
               return createComputedStyleProxy(res);
             };
           }
+          // Enforce exact physical dimensions from Word document
+          clonedEl.style.width = `${widthPt}pt`;
+          clonedEl.style.minHeight = `${heightPt}pt`;
+          clonedEl.style.maxWidth = 'none';
+          clonedEl.style.boxSizing = 'border-box';
           clonedEl.style.backgroundColor = '#ffffff';
           clonedEl.style.boxShadow = 'none';
           clonedEl.style.margin = '0 auto';
@@ -750,9 +766,20 @@ export async function renderDocxPagesToPdfBlob(
 
 /**
  * Triggers native browser print dialog for 100% crisp vector PDF with selectable text.
+ * Injects exact @page physical dimensions and document stylesheets.
  */
 export function printDocxVector(containerEl: HTMLElement, documentTitle: string = 'Document'): void {
   if (typeof document === 'undefined') return;
+
+  const firstSection = containerEl.querySelector<HTMLElement>('section.docx');
+  const styleAttr = firstSection?.getAttribute('style') || '';
+  const widthMatch = styleAttr.match(/width:\s*([0-9.]+)pt/i);
+  const heightMatch = styleAttr.match(/min-height:\s*([0-9.]+)pt/i);
+
+  const widthPt = widthMatch ? parseFloat(widthMatch[1]) : 595.3;
+  const heightPt = heightMatch ? parseFloat(heightMatch[1]) : 841.9;
+  const widthMm = Math.round((widthPt * 25.4) / 72 * 10) / 10;
+  const heightMm = Math.round((heightPt * 25.4) / 72 * 10) / 10;
 
   const iframe = document.createElement('iframe');
   iframe.style.position = 'fixed';
@@ -767,6 +794,11 @@ export function printDocxVector(containerEl: HTMLElement, documentTitle: string 
   const doc = iframe.contentWindow?.document;
   if (!doc) return;
 
+  // Collect all styles from parent head (docx-preview styles, fonts, etc.)
+  const headStyles = Array.from(document.querySelectorAll('head style, head link[rel="stylesheet"]'))
+    .map(el => el.outerHTML)
+    .join('\n');
+
   doc.open();
   doc.write(`
     <!DOCTYPE html>
@@ -774,15 +806,20 @@ export function printDocxVector(containerEl: HTMLElement, documentTitle: string 
       <head>
         <meta charset="utf-8" />
         <title>${documentTitle}</title>
+        ${headStyles}
         <style>
           @page {
+            size: ${widthMm}mm ${heightMm}mm;
             margin: 0;
-            size: auto;
           }
-          body {
-            margin: 0;
-            padding: 0;
+          *, *::before, *::after {
+            box-sizing: border-box;
+          }
+          html, body {
+            margin: 0 !important;
+            padding: 0 !important;
             background: #ffffff !important;
+            font-family: Calibri, Aptos, "Segoe UI", Arial, "Helvetica Neue", sans-serif;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
@@ -790,10 +827,13 @@ export function printDocxVector(containerEl: HTMLElement, documentTitle: string 
             background: transparent !important;
             padding: 0 !important;
             display: block !important;
+            width: 100% !important;
           }
           section.docx {
             box-shadow: none !important;
             margin: 0 auto !important;
+            width: ${widthPt}pt !important;
+            min-height: ${heightPt}pt !important;
             page-break-after: always !important;
             break-after: page !important;
             background: #ffffff !important;
@@ -809,14 +849,6 @@ export function printDocxVector(containerEl: HTMLElement, documentTitle: string 
   `);
   doc.close();
 
-  // Copy all rendered <style> blocks (fonts, numbering, table styles) from source container into iframe head
-  const sourceStyles = containerEl.querySelectorAll('style');
-  sourceStyles.forEach((s) => {
-    const clone = doc.createElement('style');
-    clone.textContent = s.textContent;
-    doc.head.appendChild(clone);
-  });
-
   setTimeout(() => {
     try {
       iframe.contentWindow?.focus();
@@ -826,5 +858,5 @@ export function printDocxVector(containerEl: HTMLElement, documentTitle: string 
         iframe.remove();
       }, 1000);
     }
-  }, 350);
+  }, 450);
 }

@@ -807,13 +807,16 @@ function WordToPdf({ lang = 'en' }: Props) {
                   align-items: center !important;
                   width: 100% !important;
                 }
+                .word-docx-high-fidelity-wrapper {
+                  font-family: Calibri, Aptos, "Segoe UI", Arial, "Helvetica Neue", sans-serif;
+                }
                 .word-docx-high-fidelity-wrapper section.docx {
                   box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.12), 0 2px 6px -1px rgba(0, 0, 0, 0.08) !important;
                   margin-bottom: 24px !important;
                   border-radius: 2px !important;
                   background-color: #ffffff !important;
                   color: #111827 !important;
-                  max-width: 100% !important;
+                  flex-shrink: 0 !important;
                 }
                 .word-docx-preview h1 { font-size: 1.6em; font-weight: 800; margin-top: 0.8em; margin-bottom: 0.4em; color: #18181b; }
                 .word-docx-preview h2 { font-size: 1.35em; font-weight: 700; margin-top: 0.7em; margin-bottom: 0.35em; color: #27272a; }
