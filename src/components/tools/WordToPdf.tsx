@@ -441,7 +441,7 @@ function WordToPdf({ lang = 'en' }: Props) {
                 title={t('word_to_pdf.print_vector_desc')}
               >
                 <Printer size={15} />
-                <span>{t('word_to_pdf.print_vector')}</span>
+                <span>{lang === 'id' ? 'Simpan PDF Vektor (Presisi 100%)' : (lang === 'es' ? 'Guardar PDF Vectorial' : 'Save Vector PDF')}</span>
                 <span className="bg-white/20 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">
                   {lang === 'id' ? 'Disarankan' : (lang === 'es' ? 'Recomendado' : 'Recommended')}
                 </span>
@@ -462,6 +462,29 @@ function WordToPdf({ lang = 'en' }: Props) {
               </button>
             </div>
           </div>
+
+          {/* Recommendation Banner for Multi-Page / Complex Documents */}
+          {viewMode === 'high-fidelity' && (
+            <div className="p-3.5 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/80 dark:bg-blue-950/30 text-blue-900 dark:text-blue-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Sparkles size={16} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                <span className="leading-relaxed">
+                  {lang === 'id' 
+                    ? 'Untuk format 2-kolom seperti jurnal, paper, atau skripsi: gunakan tombol biru "Simpan PDF Vektor" untuk hasil 100% persis Word (teks tajam, bisa dicopy-paste, tanpa teks bertumpuk).'
+                    : (lang === 'es'
+                      ? 'Para diseños de 2 columnas como revistas o tesis: use el botón azul "Guardar PDF Vectorial" para una precisión del 100% sin solapamientos.'
+                      : 'For 2-column layouts like journals or papers: use the blue "Save Vector PDF" button for 100% exact Word precision without overlapping text.')}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handlePrintVector}
+                className="shrink-0 font-bold px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white cursor-pointer transition-colors text-center text-[11px]"
+              >
+                {lang === 'id' ? 'Simpan PDF Vektor →' : (lang === 'es' ? 'Guardar Vectorial →' : 'Save Vector PDF →')}
+              </button>
+            </div>
+          )}
 
           {/* Converting progress bar */}
           {converting && (

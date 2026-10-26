@@ -677,8 +677,24 @@ export async function renderDocxPagesToPdfBlob(
   options: ConversionOptions = DEFAULT_CONVERSION_OPTIONS,
   onProgress?: (progress: number) => void
 ): Promise<Blob> {
-  const pageSections = Array.from(containerEl.querySelectorAll<HTMLElement>('section.docx'));
-  const elementsToRender = pageSections.length > 0 ? pageSections : [containerEl];
+  // Create an unzoomed offscreen container so zoom & CSS previews never corrupt element measurements
+  let offscreenContainer: HTMLDivElement | null = null;
+  if (typeof document !== 'undefined') {
+    offscreenContainer = document.createElement('div');
+    offscreenContainer.style.position = 'fixed';
+    offscreenContainer.style.left = '-99999px';
+    offscreenContainer.style.top = '0';
+    offscreenContainer.style.zoom = '1';
+    offscreenContainer.style.transform = 'none';
+    offscreenContainer.style.background = '#ffffff';
+    offscreenContainer.className = 'word-docx-high-fidelity-wrapper';
+    offscreenContainer.innerHTML = containerEl.innerHTML;
+    document.body.appendChild(offscreenContainer);
+  }
+
+  const hostEl = offscreenContainer || containerEl;
+  const pageSections = Array.from(hostEl.querySelectorAll<HTMLElement>('section.docx'));
+  const elementsToRender = pageSections.length > 0 ? pageSections : [hostEl];
 
   if (onProgress) onProgress(10);
 
@@ -763,8 +779,6 @@ export async function renderDocxPagesToPdfBlob(
             quality: 0.92,
             pixelRatio: scale,
             backgroundColor: '#ffffff',
-            width: singlePageWPx,
-            height: singlePageHPx,
             skipFonts: true,
             style: {
               zoom: '1',
@@ -800,8 +814,6 @@ export async function renderDocxPagesToPdfBlob(
           fullCanvas = await toCanvas(pageEl, {
             pixelRatio: scale,
             backgroundColor: '#ffffff',
-            width: singlePageWPx,
-            height: sectionActualHPx,
             skipFonts: true,
             style: {
               zoom: '1',
@@ -869,6 +881,13 @@ export async function renderDocxPagesToPdfBlob(
     if (onProgress) onProgress(100);
     return pdf ? pdf.output('blob') : new Blob([], { type: 'application/pdf' });
   } finally {
+    if (offscreenContainer) {
+      try {
+        offscreenContainer.remove();
+      } catch {
+        // ignore
+      }
+    }
     if (origGetComputedStyle && typeof window !== 'undefined') {
       window.getComputedStyle = origGetComputedStyle;
     }
