@@ -768,5 +768,11 @@
   "word_to_pdf.legacy_doc_hint": "¿Tiene un archivo .doc antiguo o un documento con macros personalizadas?",
   "word_to_pdf.open_external_fallback": "Usar convertidor en la nube externo",
   "word_to_pdf.error_converting": "Error al convertir las hojas del documento a PDF. Inténtelo de nuevo.",
-  "word_to_pdf.success": "¡Documento de Word convertido con éxito a PDF!"
+  "word_to_pdf.success": "¡Documento de Word convertido con éxito a PDF!",
+  "word_to_pdf.print_vector": "Imprimir / Guardar PDF Vectorial",
+  "word_to_pdf.print_vector_desc": "Genera un PDF vectorial nítido, seleccionable y con búsqueda sin pérdida de calidad.",
+  "word_to_pdf.download_instant": "Descargar PDF (.pdf)",
+  "word_to_pdf.view_mode_label": "Modo de Vista del Documento",
+  "word_to_pdf.view_mode_fidelity": "Diseño Original de Word (Alta Fidelidad)",
+  "word_to_pdf.view_mode_simplified": "Texto Simplificado (Flexible)"
 }

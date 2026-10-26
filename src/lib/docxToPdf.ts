@@ -241,13 +241,9 @@ async function parseDocxViaOoxmlFallback(arrayBuffer: ArrayBuffer): Promise<{ ht
 }
 
 /**
- * Parses a .docx ArrayBuffer into clean sanitized HTML using dual engines:
- * Primary: Mammoth (fast, standard styles)
- * Secondary Fallback: Native OOXML Extractor (handles complex drawings, unlinked templates, tables)
+ * Validates docx binary headers, detecting legacy binary .doc (Word 97-2003) and invalid files.
  */
-export async function parseDocxToHtml(
-  data: ArrayBuffer | Uint8Array
-): Promise<{ html: string; messages: string[] }> {
+export function validateDocxFile(data: ArrayBuffer | Uint8Array): ArrayBuffer {
   if (!data) {
     throw new Error('INVALID_DOCX_FILE');
   }
@@ -271,6 +267,71 @@ export async function parseDocxToHtml(
   if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
     throw new Error('INVALID_DOCX_FILE');
   }
+
+  return arrayBuffer;
+}
+
+export interface RenderDocxResult {
+  pageCount: number;
+  wordCount: number;
+  characterCount: number;
+  tableCount: number;
+  imageCount: number;
+}
+
+/**
+ * High-Fidelity Client-Side Word Renderer using docx-preview.
+ * Renders exact Microsoft Word layout, pagination, tables, images, borders, and margins into the container.
+ */
+export async function renderDocxToContainer(
+  data: ArrayBuffer | Uint8Array,
+  container: HTMLElement
+): Promise<RenderDocxResult> {
+  const arrayBuffer = validateDocxFile(data);
+
+  const { renderAsync } = await import('docx-preview');
+
+  container.innerHTML = '';
+  await renderAsync(arrayBuffer, container, undefined, {
+    inWrapper: true,
+    ignoreWidth: false,
+    ignoreHeight: false,
+    ignoreFonts: false,
+    breakPages: true,
+    renderHeaders: true,
+    renderFooters: true,
+    renderFootnotes: true,
+    renderEndnotes: true
+  });
+
+  const pageElements = container.querySelectorAll('section.docx');
+  const pageCount = Math.max(1, pageElements.length);
+
+  const plainText = container.textContent || '';
+  const cleanWords = plainText.trim().split(/\s+/).filter(Boolean);
+  const wordCount = cleanWords.length;
+  const characterCount = plainText.replace(/\s+/g, ' ').trim().length;
+  const tableCount = container.querySelectorAll('table').length;
+  const imageCount = container.querySelectorAll('img, svg').length;
+
+  return {
+    pageCount,
+    wordCount,
+    characterCount,
+    tableCount,
+    imageCount
+  };
+}
+
+/**
+ * Parses a .docx ArrayBuffer into clean sanitized HTML using dual engines:
+ * Primary: Mammoth (fast, standard styles)
+ * Secondary Fallback: Native OOXML Extractor (handles complex drawings, unlinked templates, tables)
+ */
+export async function parseDocxToHtml(
+  data: ArrayBuffer | Uint8Array
+): Promise<{ html: string; messages: string[] }> {
+  const arrayBuffer = validateDocxFile(data);
 
   let rawHtml = '';
   let messages: string[] = [];
@@ -602,4 +663,168 @@ export async function renderDocxToPdfBlob(
   if (onProgress) onProgress(100);
 
   return pdf.output('blob');
+}
+
+/**
+ * High-Fidelity Multi-Page PDF Exporter.
+ * Converts each rendered docx page element (section.docx) into a clean, complete PDF page without splitting lines.
+ */
+export async function renderDocxPagesToPdfBlob(
+  containerEl: HTMLElement,
+  options: ConversionOptions = DEFAULT_CONVERSION_OPTIONS,
+  onProgress?: (progress: number) => void
+): Promise<Blob> {
+  const pageSections = Array.from(containerEl.querySelectorAll<HTMLElement>('section.docx'));
+  const elementsToRender = pageSections.length > 0 ? pageSections : [containerEl];
+  const totalPages = elementsToRender.length;
+
+  if (onProgress) onProgress(10);
+
+  const scale = 2; // High-DPI 2x scale for crisp print quality
+  const origGetComputedStyle = typeof window !== 'undefined' ? window.getComputedStyle : null;
+
+  if (origGetComputedStyle && typeof window !== 'undefined') {
+    window.getComputedStyle = function(el: Element, pseudo?: string | null) {
+      const res = origGetComputedStyle.call(window, el, pseudo);
+      return createComputedStyleProxy(res);
+    };
+  }
+
+  try {
+    let pdf: jsPDF | null = null;
+
+    for (let i = 0; i < totalPages; i++) {
+      const pageEl = elementsToRender[i];
+      const rect = pageEl.getBoundingClientRect();
+
+      // Convert page CSS/pixel width and height to mm (96 CSS px = 25.4 mm)
+      const widthMm = rect.width ? Math.round((rect.width * 25.4) / 96) : 210;
+      const heightMm = rect.height ? Math.round((rect.height * 25.4) / 96) : 297;
+      const orientation: PageOrientation = widthMm > heightMm ? 'landscape' : 'portrait';
+
+      if (!pdf) {
+        pdf = new jsPDF({
+          orientation,
+          unit: 'mm',
+          format: [widthMm, heightMm]
+        });
+      } else {
+        pdf.addPage([widthMm, heightMm], orientation);
+      }
+
+      const canvas = await html2canvas(pageEl, {
+        scale,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+        onclone: (clonedDoc: Document, clonedEl: HTMLElement) => {
+          if (clonedDoc.defaultView) {
+            const origClonedGCS = clonedDoc.defaultView.getComputedStyle;
+            clonedDoc.defaultView.getComputedStyle = function(el: Element, pseudo?: string | null) {
+              const res = origClonedGCS.call(clonedDoc.defaultView, el, pseudo);
+              return createComputedStyleProxy(res);
+            };
+          }
+          clonedEl.style.backgroundColor = '#ffffff';
+          clonedEl.style.boxShadow = 'none';
+          clonedEl.style.margin = '0 auto';
+        }
+      });
+
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+      pdf.addImage(imgData, 'JPEG', 0, 0, widthMm, heightMm);
+
+      if (onProgress) {
+        onProgress(10 + Math.round(((i + 1) / totalPages) * 85));
+      }
+    }
+
+    if (onProgress) onProgress(100);
+    return pdf ? pdf.output('blob') : new Blob([], { type: 'application/pdf' });
+  } finally {
+    if (origGetComputedStyle && typeof window !== 'undefined') {
+      window.getComputedStyle = origGetComputedStyle;
+    }
+  }
+}
+
+/**
+ * Triggers native browser print dialog for 100% crisp vector PDF with selectable text.
+ */
+export function printDocxVector(containerEl: HTMLElement, documentTitle: string = 'Document'): void {
+  if (typeof document === 'undefined') return;
+
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.style.visibility = 'hidden';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow?.document;
+  if (!doc) return;
+
+  doc.open();
+  doc.write(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>${documentTitle}</title>
+        <style>
+          @page {
+            margin: 0;
+            size: auto;
+          }
+          body {
+            margin: 0;
+            padding: 0;
+            background: #ffffff !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          .docx-wrapper {
+            background: transparent !important;
+            padding: 0 !important;
+            display: block !important;
+          }
+          section.docx {
+            box-shadow: none !important;
+            margin: 0 auto !important;
+            page-break-after: always !important;
+            break-after: page !important;
+            background: #ffffff !important;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="docx-wrapper">
+          ${containerEl.innerHTML}
+        </div>
+      </body>
+    </html>
+  `);
+  doc.close();
+
+  // Copy all rendered <style> blocks (fonts, numbering, table styles) from source container into iframe head
+  const sourceStyles = containerEl.querySelectorAll('style');
+  sourceStyles.forEach((s) => {
+    const clone = doc.createElement('style');
+    clone.textContent = s.textContent;
+    doc.head.appendChild(clone);
+  });
+
+  setTimeout(() => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } finally {
+      setTimeout(() => {
+        iframe.remove();
+      }, 1000);
+    }
+  }, 350);
 }

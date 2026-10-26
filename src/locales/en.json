@@ -768,5 +768,11 @@
   "word_to_pdf.legacy_doc_hint": "Have an older .doc file or document with custom macros?",
   "word_to_pdf.open_external_fallback": "Use external cloud converter",
   "word_to_pdf.error_converting": "Failed to convert document sheets to PDF. Please try again.",
-  "word_to_pdf.success": "Word document successfully converted to PDF!"
+  "word_to_pdf.success": "Word document successfully converted to PDF!",
+  "word_to_pdf.print_vector": "Print / Save Vector PDF",
+  "word_to_pdf.print_vector_desc": "Generates a sharp, selectable & searchable vector PDF with zero pixel blur.",
+  "word_to_pdf.download_instant": "Download PDF (.pdf)",
+  "word_to_pdf.view_mode_label": "Document View Mode",
+  "word_to_pdf.view_mode_fidelity": "Native Word Layout (High Fidelity)",
+  "word_to_pdf.view_mode_simplified": "Simplified Text (Flexible)"
 }
