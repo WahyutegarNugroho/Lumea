@@ -743,6 +743,8 @@ export async function renderDocxPagesToPdfBlob(
           clonedEl.style.boxSizing = 'border-box';
           clonedEl.style.backgroundColor = '#ffffff';
           clonedEl.style.boxShadow = 'none';
+          clonedEl.style.zoom = '1';
+          clonedEl.style.transform = 'none';
           clonedEl.style.margin = '0 auto';
         }
       });

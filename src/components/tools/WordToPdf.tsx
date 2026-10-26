@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { useState, useRef, useEffect } from 'react';
 import { Dropzone } from '../ui/Dropzone';
 import { 
-  FileText, Download, RotateCcw, ZoomIn, ZoomOut, 
+  FileText, Download, RotateCcw, ZoomIn, ZoomOut, Maximize2,
   Settings2, AlignLeft, FileSpreadsheet, Image as ImageIcon,
   Hash, Shield, ExternalLink, AlertCircle, Printer, Sparkles, Eye
 } from 'lucide-react';
@@ -58,9 +58,35 @@ function WordToPdf({ lang = 'en' }: Props) {
   // Conversion options
   const [options, setOptions] = useState<ConversionOptions>(DEFAULT_CONVERSION_OPTIONS);
   const [zoom, setZoom] = useState<number>(100);
+  const [isFitToWidth, setIsFitToWidth] = useState<boolean>(true);
+  const [containerWidth, setContainerWidth] = useState<number>(0);
 
   // Preview container refs
   const paperRef = useRef<HTMLDivElement | null>(null);
+  const previewWrapperRef = useRef<HTMLDivElement | null>(null);
+
+  // Dynamic responsive auto-fit calculation to grid
+  const naturalDocWidth = options.orientation === 'landscape' ? 1123 : 794;
+  const availablePreviewWidth = Math.max(280, containerWidth - 48);
+  const autoFitPercent = Math.min(100, Math.max(30, Math.floor((availablePreviewWidth / naturalDocWidth) * 100)));
+  const effectiveZoom = isFitToWidth ? autoFitPercent : zoom;
+
+  // Observe preview container width to automatically adapt fit scale
+  useEffect(() => {
+    const el = previewWrapperRef.current;
+    if (!el) return;
+    const updateWidth = () => {
+      if (el) setContainerWidth(el.clientWidth);
+    };
+    updateWidth();
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setContainerWidth(entry.contentRect.width);
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [file]);
 
   // Render high-fidelity docx pages when in high-fidelity mode
   useEffect(() => {
@@ -145,6 +171,7 @@ function WordToPdf({ lang = 'en' }: Props) {
       setViewMode('high-fidelity');
       setOptions(DEFAULT_CONVERSION_OPTIONS);
       setZoom(100);
+      setIsFitToWidth(true);
       setUploadError(null);
       toast.success(selected.name);
     } catch (err: unknown) {
@@ -191,6 +218,8 @@ function WordToPdf({ lang = 'en' }: Props) {
     setConverting(false);
     setConvertProgress(0);
     setViewMode('high-fidelity');
+    setZoom(100);
+    setIsFitToWidth(true);
     if (paperRef.current) paperRef.current.innerHTML = '';
   };
 
@@ -729,23 +758,50 @@ function WordToPdf({ lang = 'en' }: Props) {
                   <span className="text-zinc-400 font-normal">({options.format.toUpperCase()} • {options.orientation})</span>
                 </span>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setZoom(prev => Math.max(75, prev - 15))}
-                    disabled={zoom <= 75}
+                    onClick={() => {
+                      setIsFitToWidth(prev => !prev);
+                      if (!isFitToWidth) {
+                        setZoom(autoFitPercent);
+                      }
+                    }}
+                    className={`px-2.5 py-1 text-xs font-bold rounded-md border transition-all cursor-pointer flex items-center gap-1.5 ${
+                      isFitToWidth
+                        ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-100 shadow-2xs'
+                        : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-800'
+                    }`}
+                    title={lang === 'id' ? 'Paskan ke Grid (Fit)' : (lang === 'es' ? 'Ajustar al ancho' : 'Fit to Width')}
+                  >
+                    <Maximize2 size={12} />
+                    <span>{lang === 'id' ? 'Paskan' : (lang === 'es' ? 'Ajustar' : 'Fit')}</span>
+                  </button>
+
+                  <div className="h-4 w-px bg-zinc-300 dark:bg-zinc-700 mx-0.5" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsFitToWidth(false);
+                      setZoom(prev => Math.max(35, prev - 10));
+                    }}
+                    disabled={effectiveZoom <= 35}
                     className="p-1.5 rounded-md hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 disabled:opacity-30 cursor-pointer"
                     title="Zoom Out"
                   >
                     <ZoomOut size={14} />
                   </button>
-                  <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400 min-w-10 text-center">
-                    {zoom}%
+                  <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 min-w-10 text-center font-mono">
+                    {effectiveZoom}%
                   </span>
                   <button
                     type="button"
-                    onClick={() => setZoom(prev => Math.min(130, prev + 15))}
-                    disabled={zoom >= 130}
+                    onClick={() => {
+                      setIsFitToWidth(false);
+                      setZoom(prev => Math.min(150, prev + 10));
+                    }}
+                    disabled={effectiveZoom >= 150}
                     className="p-1.5 rounded-md hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 disabled:opacity-30 cursor-pointer"
                     title="Zoom In"
                   >
@@ -755,13 +811,19 @@ function WordToPdf({ lang = 'en' }: Props) {
               </div>
 
               {/* Scrollable Container with Sheet Simulation */}
-              <div className="bg-zinc-200/70 dark:bg-zinc-950 p-4 sm:p-8 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-x-auto min-h-[550px] flex justify-center">
+              <div 
+                ref={previewWrapperRef}
+                className="bg-zinc-200/70 dark:bg-zinc-950 p-3 sm:p-6 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-auto min-h-[550px] flex flex-col items-center justify-start"
+              >
                 <div 
-                  style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center' }}
-                  className="transition-transform duration-200 w-full flex justify-center"
+                  style={{ 
+                    zoom: effectiveZoom / 100,
+                    transition: 'zoom 0.2s ease-out'
+                  }}
+                  className="flex flex-col items-center w-full"
                 >
                   {viewMode === 'high-fidelity' ? (
-                    <div className="w-full relative flex justify-center">
+                    <div className="w-full relative flex flex-col items-center">
                       {renderingDocx && (
                         <div className="absolute inset-0 z-10 bg-white/70 dark:bg-zinc-900/70 backdrop-blur-xs flex flex-col items-center justify-center gap-3 min-h-[400px] rounded-lg">
                           <div className="w-8 h-8 border-3 border-zinc-300 dark:border-zinc-700 border-t-zinc-900 dark:border-t-zinc-100 rounded-full animate-spin" />
