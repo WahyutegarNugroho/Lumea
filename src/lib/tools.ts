@@ -50,7 +50,7 @@ export const ALL_TOOLS: ToolDefinition[] = [
 	{ id: 'split', title: 'Split PDF', description: 'Extract pages from your PDF.', href: '/pdf/split', category: 'pdf', icon: Scissors, engine: 'PDF-Lib WASM' },
 	{ id: 'rotate', title: 'Rotate PDF', description: 'Rotate PDF pages permanently.', href: '/pdf/rotate', category: 'pdf', icon: RotateCw, engine: 'PDF-Lib WASM' },
 	{ id: 'watermark', title: 'Watermark PDF', description: 'Add text watermark to PDF.', href: '/pdf/watermark', category: 'pdf', icon: Stamp, engine: 'PDF-Lib WASM' },
-	{ id: 'word-to-pdf', title: 'Word to PDF', description: 'Convert Word to PDF document.', href: '/pdf/word-to-pdf', category: 'pdf', icon: FileText, isExternal: true, engine: 'Mammoth & PDF-Lib' },
+	{ id: 'word-to-pdf', title: 'Word to PDF', description: 'Convert Word to PDF document.', href: '/pdf/word-to-pdf', category: 'pdf', icon: FileText, engine: 'Mammoth & jsPDF' },
 	{ id: 'excel-to-pdf', title: 'Excel to PDF', description: 'Convert Excel to PDF document.', href: '/pdf/excel-to-pdf', category: 'pdf', icon: FileText, isExternal: true, engine: 'SheetJS & jsPDF' },
 	{ id: 'pdf-to-excel', title: 'PDF to Excel', description: 'Convert PDF to editable Excel spreadsheet.', href: '/pdf/pdf-to-excel', category: 'pdf', icon: Database, isExternal: true, engine: 'PDF.js & SheetJS' },
 	{ id: 'jpg-to-pdf', title: 'JPG to PDF', description: 'Convert images to PDF.', href: '/pdf/jpg-to-pdf', category: 'pdf', icon: FileImage, engine: 'jsPDF Engine' },

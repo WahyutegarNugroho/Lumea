@@ -1,6 +1,28 @@
 import { withErrorBoundary } from '../ui/withErrorBoundary';
-import { FileText, ExternalLink, ShieldCheck, Zap, ArrowRight } from 'lucide-react';
+import { PrivacyShieldCard } from '../ui/PrivacyShieldCard';
+import toast from 'react-hot-toast';
+import { useState, useRef } from 'react';
+import { Dropzone } from '../ui/Dropzone';
+import { 
+  FileText, Download, RotateCcw, ZoomIn, ZoomOut, 
+  Settings2, AlignLeft, FileSpreadsheet, Image as ImageIcon,
+  Hash, Shield, ExternalLink, AlertCircle
+} from 'lucide-react';
 import { useTranslations } from '../../lib/i18n';
+import { useDownload } from '../../lib/hooks/useDownload';
+import {
+  parseDocxToHtml,
+  calculateDocumentStats,
+  renderDocxToPdfBlob,
+  type PageFormat,
+  type PageOrientation,
+  type PageMargin,
+  type FontFamily,
+  type FontSizeScale,
+  type DocumentStats,
+  type ConversionOptions,
+  DEFAULT_CONVERSION_OPTIONS
+} from '../../lib/docxToPdf';
 
 interface Props {
   lang?: string;
@@ -8,87 +30,643 @@ interface Props {
 
 function WordToPdf({ lang = 'en' }: Props) {
   const t = useTranslations(lang);
-  const externalLink = "https://www.ilovepdf.com/word_to_pdf";
+  const { downloadBlob } = useDownload();
+
+  interface UploadErrorInfo {
+    title: string;
+    description: string;
+    fileName: string;
+    isLegacyDoc?: boolean;
+    details?: string;
+  }
+
+  // Document state
+  const [file, setFile] = useState<File | null>(null);
+  const [htmlContent, setHtmlContent] = useState<string>('');
+  const [stats, setStats] = useState<DocumentStats | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [converting, setConverting] = useState<boolean>(false);
+  const [convertProgress, setConvertProgress] = useState<number>(0);
+  const [uploadError, setUploadError] = useState<UploadErrorInfo | null>(null);
+
+  // Conversion options
+  const [options, setOptions] = useState<ConversionOptions>(DEFAULT_CONVERSION_OPTIONS);
+  const [zoom, setZoom] = useState<number>(100);
+
+  // Preview container ref for canvas rendering
+  const paperRef = useRef<HTMLDivElement | null>(null);
+
+  const handleFileSelect = async (files: File[]) => {
+    if (!files || files.length === 0) return;
+    const selected = files[0];
+    setUploadError(null);
+
+    const lowerName = selected.name.toLowerCase();
+    const ext = lowerName.split('.').pop() || '';
+
+    // Legacy Word 97-2003 .doc check
+    if (ext === 'doc' || selected.type === 'application/msword') {
+      const errInfo: UploadErrorInfo = {
+        title: lang === 'id' ? 'Berkas Berformat .doc Lama Terdeteksi' : (lang === 'es' ? 'Archivo .doc Antiguo Detectado' : 'Older .doc File Detected'),
+        description: t('word_to_pdf.error_legacy_doc'),
+        fileName: selected.name,
+        isLegacyDoc: true
+      };
+      setUploadError(errInfo);
+      toast.error(t('word_to_pdf.error_legacy_doc'));
+      return;
+    }
+
+    // Validate docx extension or MIME
+    const isDocx = ext === 'docx' || 
+      selected.type.includes('wordprocessingml') || 
+      selected.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+    if (!isDocx) {
+      const errInfo: UploadErrorInfo = {
+        title: lang === 'id' ? 'Bukan Dokumen Word (.docx)' : (lang === 'es' ? 'No es un documento .docx' : 'Not a .docx Document'),
+        description: t('word_to_pdf.error_invalid_docx'),
+        fileName: selected.name
+      };
+      setUploadError(errInfo);
+      toast.error(t('word_to_pdf.error_invalid_docx'));
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const buffer = await selected.arrayBuffer();
+      const { html } = await parseDocxToHtml(buffer);
+      const docStats = calculateDocumentStats(html);
+
+      setFile(selected);
+      setHtmlContent(html);
+      setStats(docStats);
+      setOptions(DEFAULT_CONVERSION_OPTIONS);
+      setZoom(100);
+      setUploadError(null);
+      toast.success(selected.name);
+    } catch (err: unknown) {
+      console.error('Failed to parse docx:', err);
+      const errMsg = (err as { message?: string })?.message;
+      if (errMsg === 'LEGACY_DOC_FORMAT') {
+        const errInfo: UploadErrorInfo = {
+          title: lang === 'id' ? 'Berkas Berformat .doc Lama Terdeteksi' : (lang === 'es' ? 'Archivo .doc Antiguo Detectado' : 'Older .doc File Detected'),
+          description: t('word_to_pdf.error_legacy_doc'),
+          fileName: selected.name,
+          isLegacyDoc: true
+        };
+        setUploadError(errInfo);
+        toast.error(t('word_to_pdf.error_legacy_doc'));
+      } else if (errMsg === 'INVALID_DOCX_FILE') {
+        const errInfo: UploadErrorInfo = {
+          title: lang === 'id' ? 'Format .docx Tidak Valid / Berkas Rusak' : (lang === 'es' ? 'Formato .docx no válido / Archivo dañado' : 'Invalid .docx / Corrupted File'),
+          description: t('word_to_pdf.error_invalid_docx'),
+          fileName: selected.name
+        };
+        setUploadError(errInfo);
+        toast.error(t('word_to_pdf.error_invalid_docx'));
+      } else {
+        const errInfo: UploadErrorInfo = {
+          title: lang === 'id' ? 'Gagal Membaca Dokumen Word' : (lang === 'es' ? 'Error al leer el documento Word' : 'Failed to Read Word Document'),
+          description: t('word_to_pdf.error_reading'),
+          fileName: selected.name,
+          details: errMsg
+        };
+        setUploadError(errInfo);
+        toast.error(errMsg ? `${t('word_to_pdf.error_reading')} (${errMsg})` : t('word_to_pdf.error_reading'));
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReset = () => {
+    setFile(null);
+    setHtmlContent('');
+    setStats(null);
+    setOptions(DEFAULT_CONVERSION_OPTIONS);
+    setConverting(false);
+    setConvertProgress(0);
+  };
+
+  const handleConvertAndDownload = async () => {
+    if (!file || !paperRef.current || converting) return;
+
+    setConverting(true);
+    setConvertProgress(10);
+
+    try {
+      const pdfBlob = await renderDocxToPdfBlob(paperRef.current, options, (pct) => {
+        setConvertProgress(pct);
+      });
+
+      const originalName = file.name.replace(/\.[^/.]+$/, '');
+      const downloadName = `${originalName}.pdf`;
+
+      downloadBlob(pdfBlob, downloadName);
+      toast.success(t('word_to_pdf.success'));
+    } catch (err) {
+      console.error('PDF conversion failed:', err);
+      toast.error(t('word_to_pdf.error_reading'));
+    } finally {
+      setConverting(false);
+      setConvertProgress(0);
+    }
+  };
+
+  // Font family CSS mapping
+  const getFontFamilyClass = (family: FontFamily) => {
+    switch (family) {
+      case 'serif':
+        return 'font-serif';
+      case 'mono':
+        return 'font-mono';
+      case 'sans':
+      default:
+        return 'font-sans';
+    }
+  };
+
+  // Font size scale class
+  const getFontSizeClass = (scale: FontSizeScale) => {
+    switch (scale) {
+      case 'compact':
+        return 'text-[12px] leading-relaxed';
+      case 'large':
+        return 'text-[16px] leading-relaxed';
+      case 'normal':
+      default:
+        return 'text-[14px] leading-relaxed';
+    }
+  };
+
+  // Margin padding in preview
+  const getMarginPadding = (margin: PageMargin) => {
+    switch (margin) {
+      case 'narrow':
+        return 'p-6';
+      case 'wide':
+        return 'p-12';
+      case 'normal':
+      default:
+        return 'p-8';
+    }
+  };
+
+  // Aspect ratio styling for paper preview
+  const getPaperDimensionsStyle = (format: PageFormat, orientation: PageOrientation) => {
+    let ratio = 'aspect-[210/297]'; // default A4 portrait
+    let maxWidth = 'max-w-[720px]';
+
+    if (format === 'letter') {
+      ratio = orientation === 'landscape' ? 'aspect-[279/216]' : 'aspect-[216/279]';
+      maxWidth = orientation === 'landscape' ? 'max-w-[850px]' : 'max-w-[700px]';
+    } else if (format === 'legal') {
+      ratio = orientation === 'landscape' ? 'aspect-[356/216]' : 'aspect-[216/356]';
+      maxWidth = orientation === 'landscape' ? 'max-w-[920px]' : 'max-w-[680px]';
+    } else {
+      // A4
+      ratio = orientation === 'landscape' ? 'aspect-[297/210]' : 'aspect-[210/297]';
+      maxWidth = orientation === 'landscape' ? 'max-w-[860px]' : 'max-w-[700px]';
+    }
+
+    return { ratio, maxWidth };
+  };
+
+  const { ratio: paperRatioClass, maxWidth: paperMaxWidthClass } = getPaperDimensionsStyle(
+    options.format, 
+    options.orientation
+  );
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Main Card: The Redirector */}
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-8 text-center flex flex-col items-center justify-center space-y-6 shadow-sm relative overflow-hidden">
-          <div className="w-20 h-20 bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-xl flex items-center justify-center border border-zinc-200/80 dark:border-zinc-700">
-            <FileText size={36} className="text-zinc-700 dark:text-zinc-300" />
-          </div>
-          
-          <div className="space-y-2">
-            <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50 font-outfit tracking-tight">
-              {t('tool.word-to-pdf.title')}
-            </h3>
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm max-w-sm mx-auto leading-relaxed">
-              {t('ui.high_fidelity_desc')}
-            </p>
-          </div>
+      {!file ? (
+        <div className="space-y-6">
+          <Dropzone
+            onFilesSelected={handleFileSelect}
+            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            multiple={false}
+            lang={lang}
+          />
+          {loading && (
+            <div className="flex items-center justify-center gap-2 text-sm text-zinc-500 py-2">
+              <div className="w-4 h-4 border-2 border-zinc-400 border-t-zinc-900 rounded-full animate-spin" />
+              <span>{t('ui.processing')}</span>
+            </div>
+          )}
 
-          <a 
-            href={externalLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full py-3.5 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-zinc-800 dark:hover:bg-white transition-all shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
-          >
-            <span>{t('ui.open_external_tool')}</span>
-            <ExternalLink size={16} />
-          </a>
-
-          <p className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">
-            {t('ui.powered_by')}
-          </p>
-        </div>
-
-        {/* Info & Benefits Area */}
-        <div className="space-y-6 flex flex-col justify-center">
-          <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-6">
-            <div className="flex gap-4">
-              <div className="w-10 h-10 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-50 rounded-lg flex items-center justify-center shrink-0 shadow-2xs">
-                <Zap size={20} className="text-amber-500" />
+          {uploadError && (
+            <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl p-5 space-y-3">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-lg bg-red-100 dark:bg-red-900/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+                  <AlertCircle size={20} />
+                </div>
+                <div className="space-y-1 min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h4 className="font-bold text-red-900 dark:text-red-200 text-sm">
+                      {uploadError.title}
+                    </h4>
+                    <span className="px-2 py-0.5 rounded bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 font-mono text-[11px] truncate max-w-[240px]">
+                      {uploadError.fileName}
+                    </span>
+                  </div>
+                  <p className="text-xs text-red-700 dark:text-red-300 leading-relaxed">
+                    {uploadError.description}
+                  </p>
+                  {uploadError.details && (
+                    <p className="text-[11px] font-mono text-red-600 dark:text-red-400/80 bg-red-100/60 dark:bg-red-950/60 p-2 rounded border border-red-200/60 dark:border-red-900/40">
+                      Detail teknis: {uploadError.details}
+                    </p>
+                  )}
+                </div>
               </div>
-              <div className="space-y-1">
-                <h4 className="font-bold text-zinc-900 dark:text-zinc-50 text-base">{t('ui.why_external')}</h4>
-                <p className="text-zinc-600 dark:text-zinc-400 text-sm leading-relaxed">
-                   {t('ui.word_to_pdf_why_desc')}
+
+              <div className="pt-3 border-t border-red-200/60 dark:border-red-900/40 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <span className="text-red-600 dark:text-red-400">
+                  {lang === 'id' 
+                    ? 'Butuh konversi segera tanpa mengubah berkas?'
+                    : (lang === 'es' ? '¿Necesita convertir de inmediato?' : 'Need to convert immediately?')}
+                </span>
+                <a
+                  href="https://www.ilovepdf.com/word_to_pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                >
+                  <span>{t('word_to_pdf.open_external_fallback')}</span>
+                  <ExternalLink size={13} />
+                </a>
+              </div>
+            </div>
+          )}
+          <PrivacyShieldCard t={t} descKey="ui.word_to_pdf_privacy_desc" decorIcon={FileText} />
+          <div className="bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800/80 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-600 dark:text-zinc-400">
+            <div className="flex items-center gap-2">
+              <ExternalLink size={15} className="text-zinc-400 shrink-0" />
+              <span>{t('word_to_pdf.legacy_doc_hint')}</span>
+            </div>
+            <a
+              href="https://www.ilovepdf.com/word_to_pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-zinc-900 dark:text-zinc-100 hover:underline flex items-center gap-1 shrink-0 cursor-pointer"
+            >
+              <span>{t('word_to_pdf.open_external_fallback')}</span>
+              <ExternalLink size={12} />
+            </a>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {/* Top Workbench Action Bar */}
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 flex items-center justify-center shrink-0 text-blue-600 dark:text-blue-400">
+                <FileText size={20} />
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-bold text-zinc-900 dark:text-zinc-100 text-sm sm:text-base truncate">
+                  {file.name}
+                </h3>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  {(file.size / 1024).toFixed(1)} KB • {stats?.wordCount || 0} {t('word_to_pdf.stats_words')} • ~{stats?.estimatedPages || 1} {t('word_to_pdf.stats_est_pages')}
                 </p>
               </div>
             </div>
 
-            <div className="pt-6 border-t border-zinc-200 dark:border-zinc-800 flex gap-4">
-              <div className="w-10 h-10 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-400 rounded-lg flex items-center justify-center shrink-0 shadow-2xs">
-                <ShieldCheck size={20} />
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-bold text-emerald-800 dark:text-emerald-300 text-base">{t('ui.privacy_shield')}</h4>
-                <p className="text-emerald-700/90 dark:text-emerald-400/90 text-sm leading-relaxed">
-                  {t('ui.word_to_pdf_privacy_desc')}
-                </p>
-              </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleReset}
+                disabled={converting}
+                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <RotateCcw size={14} />
+                <span>{t('word_to_pdf.reset')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConvertAndDownload}
+                disabled={converting}
+                className="px-5 py-2 text-xs font-bold rounded-lg bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-900 transition-all shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <Download size={14} />
+                <span>
+                  {converting 
+                    ? `${t('word_to_pdf.converting')} ${convertProgress}%`
+                    : t('word_to_pdf.convert_button')}
+                </span>
+              </button>
             </div>
           </div>
 
-          <a 
-            href={externalLink} 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            className="block p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-900 text-white dark:bg-zinc-950 dark:text-zinc-100 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
-          >
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <h5 className="text-[10px] font-black uppercase tracking-widest text-zinc-400">{t('ui.ready_to_convert')}</h5>
-                <p className="text-base font-bold">{t('ui.start_high_quality')}</p>
+          {/* Converting progress bar */}
+          {converting && (
+            <div className="w-full bg-zinc-100 dark:bg-zinc-800 rounded-full h-2 overflow-hidden">
+              <div 
+                className="bg-blue-600 dark:bg-blue-500 h-full transition-all duration-300 ease-out"
+                style={{ width: `${convertProgress}%` }}
+              />
+            </div>
+          )}
+
+          {/* Workbench Grid Layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            {/* Left Column: Settings Panel */}
+            <div className="lg:col-span-5 space-y-6">
+              <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 space-y-6 shadow-xs">
+                <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
+                  <div className="flex items-center gap-2 text-zinc-900 dark:text-zinc-100 font-bold text-sm">
+                    <Settings2 size={16} />
+                    <h4>{t('word_to_pdf.page_settings')}</h4>
+                  </div>
+                </div>
+
+                {/* Paper Size */}
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                    {t('word_to_pdf.paper_size')}
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(['a4', 'letter', 'legal'] as PageFormat[]).map((fmt) => (
+                      <button
+                        key={fmt}
+                        type="button"
+                        onClick={() => setOptions(prev => ({ ...prev, format: fmt }))}
+                        className={`py-2 px-3 text-xs font-bold rounded-lg border transition-all cursor-pointer uppercase ${
+                          options.format === fmt
+                            ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-100 shadow-2xs'
+                            : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                        }`}
+                      >
+                        {fmt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Orientation */}
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                    {t('word_to_pdf.orientation')}
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setOptions(prev => ({ ...prev, orientation: 'portrait' }))}
+                      className={`py-2 px-3 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
+                        options.orientation === 'portrait'
+                          ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-100 shadow-2xs'
+                          : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                      }`}
+                    >
+                      {t('word_to_pdf.portrait')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOptions(prev => ({ ...prev, orientation: 'landscape' }))}
+                      className={`py-2 px-3 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
+                        options.orientation === 'landscape'
+                          ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-100 shadow-2xs'
+                          : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                      }`}
+                    >
+                      {t('word_to_pdf.landscape')}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Margins */}
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                    {t('word_to_pdf.margins')}
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(['normal', 'narrow', 'wide'] as PageMargin[]).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setOptions(prev => ({ ...prev, margin: m }))}
+                        className={`py-2 px-2 text-[11px] font-bold rounded-lg border transition-all cursor-pointer text-center ${
+                          options.margin === m
+                            ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-100 shadow-2xs'
+                            : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                        }`}
+                      >
+                        {m === 'normal' && t('word_to_pdf.margin_normal')}
+                        {m === 'narrow' && t('word_to_pdf.margin_narrow')}
+                        {m === 'wide' && t('word_to_pdf.margin_wide')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Typography & Scale */}
+                <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+                      <AlignLeft size={14} />
+                      <span>{t('word_to_pdf.typography')}</span>
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(['sans', 'serif', 'mono'] as FontFamily[]).map((fam) => (
+                        <button
+                          key={fam}
+                          type="button"
+                          onClick={() => setOptions(prev => ({ ...prev, fontFamily: fam }))}
+                          className={`py-2 px-2 text-[11px] font-bold rounded-lg border transition-all cursor-pointer text-center ${
+                            options.fontFamily === fam
+                              ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-100 shadow-2xs'
+                              : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                          }`}
+                        >
+                          {fam === 'sans' && t('word_to_pdf.font_sans')}
+                          {fam === 'serif' && t('word_to_pdf.font_serif')}
+                          {fam === 'mono' && t('word_to_pdf.font_mono')}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                      {t('word_to_pdf.font_size')}
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(['compact', 'normal', 'large'] as FontSizeScale[]).map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => setOptions(prev => ({ ...prev, fontSizeScale: sz }))}
+                          className={`py-2 px-2 text-[11px] font-bold rounded-lg border transition-all cursor-pointer text-center ${
+                            options.fontSizeScale === sz
+                              ? 'bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-100 shadow-2xs'
+                              : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                          }`}
+                        >
+                          {sz === 'compact' && t('word_to_pdf.size_compact')}
+                          {sz === 'normal' && t('word_to_pdf.size_normal')}
+                          {sz === 'large' && t('word_to_pdf.size_large')}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer Page Numbers Toggle */}
+                <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Hash size={16} className="text-zinc-500" />
+                    <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
+                      {t('word_to_pdf.page_numbers')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setOptions(prev => ({ ...prev, includePageNumbers: !prev.includePageNumbers }))}
+                    className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 ${
+                      options.includePageNumbers ? 'bg-zinc-900 dark:bg-zinc-100' : 'bg-zinc-300 dark:bg-zinc-700'
+                    }`}
+                  >
+                    <span 
+                      className={`block w-4 h-4 rounded-full bg-white dark:bg-zinc-900 shadow-2xs transform transition-transform absolute top-1 left-1 ${
+                        options.includePageNumbers ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
               </div>
-              <div className="w-8 h-8 rounded-md bg-white/10 flex items-center justify-center group-hover:translate-x-1 transition-transform">
-                <ArrowRight size={16} />
+
+              {/* Stats Card */}
+              {stats && (
+                <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4">
+                  <div className="grid grid-cols-3 gap-3 text-center">
+                    <div className="p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200/60 dark:border-zinc-800/60">
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">{t('word_to_pdf.stats_words')}</p>
+                      <p className="text-base font-extrabold text-zinc-900 dark:text-zinc-100">{stats.wordCount.toLocaleString()}</p>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200/60 dark:border-zinc-800/60">
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">{t('word_to_pdf.stats_characters')}</p>
+                      <p className="text-base font-extrabold text-zinc-900 dark:text-zinc-100">{stats.characterCount.toLocaleString()}</p>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200/60 dark:border-zinc-800/60">
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">{t('word_to_pdf.stats_est_pages')}</p>
+                      <p className="text-base font-extrabold text-zinc-900 dark:text-zinc-100">~{stats.estimatedPages}</p>
+                    </div>
+                  </div>
+
+                  {(stats.tableCount > 0 || stats.imageCount > 0) && (
+                    <div className="flex items-center justify-center gap-4 mt-3 pt-3 border-t border-zinc-200/60 dark:border-zinc-800/60 text-xs text-zinc-500 dark:text-zinc-400">
+                      {stats.tableCount > 0 && (
+                        <span className="flex items-center gap-1">
+                          <FileSpreadsheet size={13} />
+                          {stats.tableCount} {t('word_to_pdf.stats_tables')}
+                        </span>
+                      )}
+                      {stats.imageCount > 0 && (
+                        <span className="flex items-center gap-1">
+                          <ImageIcon size={13} />
+                          {stats.imageCount} {t('word_to_pdf.stats_images')}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Privacy Shield & Fallback Banner */}
+              <div className="p-4 rounded-xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-300 text-xs flex items-start gap-2.5">
+                <Shield size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="font-bold">100% Client-Side Engine</p>
+                  <p className="leading-relaxed text-emerald-700/90 dark:text-emerald-400/80">
+                    Dokumen Anda diproses seutuhnya di memori peramban tanpa pernah diunggah ke internet.
+                  </p>
+                </div>
               </div>
             </div>
-          </a>
+
+            {/* Right Column: Live Paper Sheet Preview */}
+            <div className="lg:col-span-7 space-y-4">
+              <div className="bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 flex items-center justify-between">
+                <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
+                  <FileText size={14} />
+                  <span>{t('word_to_pdf.preview_title')}</span>
+                  <span className="text-zinc-400 font-normal">({options.format.toUpperCase()} • {options.orientation})</span>
+                </span>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setZoom(prev => Math.max(75, prev - 15))}
+                    disabled={zoom <= 75}
+                    className="p-1.5 rounded-md hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 disabled:opacity-30 cursor-pointer"
+                    title="Zoom Out"
+                  >
+                    <ZoomOut size={14} />
+                  </button>
+                  <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400 min-w-10 text-center">
+                    {zoom}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setZoom(prev => Math.min(130, prev + 15))}
+                    disabled={zoom >= 130}
+                    className="p-1.5 rounded-md hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 disabled:opacity-30 cursor-pointer"
+                    title="Zoom In"
+                  >
+                    <ZoomIn size={14} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable Container with Sheet Simulation */}
+              <div className="bg-zinc-200/70 dark:bg-zinc-950 p-4 sm:p-8 rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-x-auto min-h-[550px] flex justify-center">
+                <div 
+                  style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center' }}
+                  className="transition-transform duration-200 w-full flex justify-center"
+                >
+                  <div 
+                    ref={paperRef}
+                    className={`bg-white text-zinc-900 border border-zinc-300 shadow-lg rounded-xs w-full min-h-[600px] ${paperMaxWidthClass} ${paperRatioClass} ${getMarginPadding(options.margin)} ${getFontFamilyClass(options.fontFamily)} ${getFontSizeClass(options.fontSizeScale)}`}
+                  >
+                    {/* Rendered sanitized docx content */}
+                    <div 
+                      className="word-docx-preview prose prose-zinc max-w-none text-zinc-900"
+                      dangerouslySetInnerHTML={{ __html: htmlContent }}
+                    />
+
+                    {/* Preview Footer */}
+                    {options.includePageNumbers && (
+                      <div className="mt-12 pt-4 border-t border-zinc-200 text-center text-xs text-zinc-400 font-sans">
+                        1 / {stats?.estimatedPages || 1}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Embedded Document Styling for Word Tables and Elements */}
+              <style>{`
+                .word-docx-preview h1 { font-size: 1.6em; font-weight: 800; margin-top: 0.8em; margin-bottom: 0.4em; color: #18181b; }
+                .word-docx-preview h2 { font-size: 1.35em; font-weight: 700; margin-top: 0.7em; margin-bottom: 0.35em; color: #27272a; }
+                .word-docx-preview h3 { font-size: 1.15em; font-weight: 700; margin-top: 0.6em; margin-bottom: 0.3em; color: #3f3f46; }
+                .word-docx-preview p { margin-top: 0.4em; margin-bottom: 0.6em; line-height: 1.65; }
+                .word-docx-preview table { width: 100%; border-collapse: collapse; margin-top: 0.8em; margin-bottom: 0.8em; }
+                .word-docx-preview th, .word-docx-preview td { border: 1px solid #d4d4d8; padding: 6px 10px; font-size: 0.9em; vertical-align: top; }
+                .word-docx-preview tr:nth-child(even) { background-color: #fafafa; }
+                .word-docx-preview img { max-width: 100%; height: auto; margin: 0.8em auto; display: block; border-radius: 4px; }
+                .word-docx-preview ul { list-style-type: disc; margin-left: 1.5em; margin-top: 0.4em; margin-bottom: 0.6em; }
+                .word-docx-preview ol { list-style-type: decimal; margin-left: 1.5em; margin-top: 0.4em; margin-bottom: 0.6em; }
+                .word-docx-preview li { margin-bottom: 0.25em; }
+              `}</style>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

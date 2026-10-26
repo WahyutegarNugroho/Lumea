@@ -36,6 +36,7 @@ export const Dropzone: React.FC<DropzoneProps> = ({ onFilesSelected, accept = "i
     const acc = accept || "";
     if (acc.includes('pdf')) return ['PDF'];
     if (acc.includes('image') || acc.includes('png') || acc.includes('jpg')) return ['JPG', 'PNG', 'WebP', 'SVG'];
+    if (acc.includes('docx') && !acc.includes('.doc,') && !acc.includes('msword')) return ['DOCX'];
     if (acc.includes('word') || acc.includes('officedocument')) return ['DOCX', 'DOC'];
     if (acc.includes('excel') || acc.includes('spreadsheet')) return ['XLSX', 'XLS'];
     return ['Files'];
