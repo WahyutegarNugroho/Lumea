@@ -767,5 +767,6 @@
   "word_to_pdf.error_invalid_docx": "Este archivo no es un documento de Word (.docx) válido o está dañado.",
   "word_to_pdf.legacy_doc_hint": "¿Tiene un archivo .doc antiguo o un documento con macros personalizadas?",
   "word_to_pdf.open_external_fallback": "Usar convertidor en la nube externo",
+  "word_to_pdf.error_converting": "Error al convertir las hojas del documento a PDF. Inténtelo de nuevo.",
   "word_to_pdf.success": "¡Documento de Word convertido con éxito a PDF!"
 }

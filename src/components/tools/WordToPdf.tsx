@@ -30,7 +30,7 @@ interface Props {
 
 function WordToPdf({ lang = 'en' }: Props) {
   const t = useTranslations(lang);
-  const { downloadBlob } = useDownload();
+  const { download } = useDownload();
 
   interface UploadErrorInfo {
     title: string;
@@ -164,11 +164,12 @@ function WordToPdf({ lang = 'en' }: Props) {
       const originalName = file.name.replace(/\.[^/.]+$/, '');
       const downloadName = `${originalName}.pdf`;
 
-      downloadBlob(pdfBlob, downloadName);
+      download(pdfBlob, downloadName);
       toast.success(t('word_to_pdf.success'));
     } catch (err) {
       console.error('PDF conversion failed:', err);
-      toast.error(t('word_to_pdf.error_reading'));
+      const msg = (err as { message?: string })?.message;
+      toast.error(msg ? `${t('word_to_pdf.error_converting')} (${msg})` : t('word_to_pdf.error_converting'));
     } finally {
       setConverting(false);
       setConvertProgress(0);

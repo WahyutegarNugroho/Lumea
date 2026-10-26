@@ -767,5 +767,6 @@
   "word_to_pdf.error_invalid_docx": "This file is not a valid Word (.docx) document or the file is corrupted.",
   "word_to_pdf.legacy_doc_hint": "Have an older .doc file or document with custom macros?",
   "word_to_pdf.open_external_fallback": "Use external cloud converter",
+  "word_to_pdf.error_converting": "Failed to convert document sheets to PDF. Please try again.",
   "word_to_pdf.success": "Word document successfully converted to PDF!"
 }

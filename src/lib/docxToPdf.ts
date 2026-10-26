@@ -415,6 +415,72 @@ export function getMarginInMm(margin: PageMargin): number {
 }
 
 /**
+ * Helper offscreen canvas context for accurate browser-native oklch -> rgb/rgba translation.
+ */
+let helperCtx: CanvasRenderingContext2D | null = null;
+function getHelperContext(): CanvasRenderingContext2D | null {
+  if (helperCtx) return helperCtx;
+  if (typeof document !== 'undefined') {
+    try {
+      const helperCanvas = document.createElement('canvas');
+      helperCanvas.width = 1;
+      helperCanvas.height = 1;
+      helperCtx = helperCanvas.getContext('2d');
+    } catch {
+      helperCtx = null;
+    }
+  }
+  return helperCtx;
+}
+
+/**
+ * Safely converts any oklch(...) color definitions into standard rgb/rgba format
+ * using Chromium's native canvas rasterizer to prevent html2canvas parsing crashes
+ * on modern Tailwind CSS v4 color definitions.
+ */
+export function sanitizeOklchColors(cssText: string): string {
+  if (!cssText || typeof cssText !== 'string' || !cssText.includes('oklch')) return cssText;
+
+  const ctx = getHelperContext();
+  return cssText.replace(/oklch\([^)]*\)/gi, (match) => {
+    if (!ctx) return 'rgb(0, 0, 0)';
+    try {
+      ctx.fillStyle = '#000000';
+      ctx.fillStyle = match;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return a === 255 
+        ? `rgb(${r}, ${g}, ${b})` 
+        : `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(2)})`;
+    } catch {
+      return 'rgb(0, 0, 0)';
+    }
+  });
+}
+
+/**
+ * Creates a Proxy over CSSStyleDeclaration that transparently translates any
+ * oklch values to standard rgb/rgba strings when read by html2canvas.
+ */
+function createComputedStyleProxy(style: CSSStyleDeclaration): CSSStyleDeclaration {
+  return new Proxy(style, {
+    get(target, prop) {
+      const val = (target as unknown as Record<string | symbol, unknown>)[prop];
+      if (typeof val === 'function') {
+        if (prop === 'getPropertyValue') {
+          return (p: string) => sanitizeOklchColors(target.getPropertyValue(p));
+        }
+        return (val as (...args: unknown[]) => unknown).bind(target);
+      }
+      if (typeof val === 'string' && val.includes('oklch')) {
+        return sanitizeOklchColors(val);
+      }
+      return val;
+    }
+  });
+}
+
+/**
  * Renders HTML container into a multi-page PDF Blob using html2canvas & jsPDF.
  */
 export async function renderDocxToPdfBlob(
@@ -433,14 +499,45 @@ export async function renderDocxToPdfBlob(
 
   if (onProgress) onProgress(15);
 
-  // Render high-DPI canvas
   const scale = 2; // 2x device scale for crisp print quality
-  const canvas = await html2canvas(containerEl, {
-    scale,
-    useCORS: true,
-    logging: false,
-    backgroundColor: '#ffffff'
-  });
+  const origGetComputedStyle = typeof window !== 'undefined' ? window.getComputedStyle : null;
+
+  // Intercept window.getComputedStyle during html2canvas traversal so Tailwind v4 oklch colors don't crash html2canvas
+  if (origGetComputedStyle && typeof window !== 'undefined') {
+    window.getComputedStyle = function(el: Element, pseudo?: string | null) {
+      const res = origGetComputedStyle.call(window, el, pseudo);
+      return createComputedStyleProxy(res);
+    };
+  }
+
+  let canvas: HTMLCanvasElement;
+  try {
+    canvas = await html2canvas(containerEl, {
+      scale,
+      useCORS: true,
+      logging: false,
+      backgroundColor: '#ffffff',
+      onclone: (clonedDoc: Document, clonedEl: HTMLElement) => {
+        // Also proxy the cloned document's defaultView (iframe window)
+        if (clonedDoc.defaultView) {
+          const origClonedGCS = clonedDoc.defaultView.getComputedStyle;
+          clonedDoc.defaultView.getComputedStyle = function(el: Element, pseudo?: string | null) {
+            const res = origClonedGCS.call(clonedDoc.defaultView, el, pseudo);
+            return createComputedStyleProxy(res);
+          };
+        }
+
+        // Ensure containerEl has explicit solid colors and no inherited oklch
+        clonedEl.style.backgroundColor = '#ffffff';
+        clonedEl.style.color = '#18181b';
+        clonedEl.style.borderColor = '#d4d4d8';
+      }
+    });
+  } finally {
+    if (origGetComputedStyle && typeof window !== 'undefined') {
+      window.getComputedStyle = origGetComputedStyle;
+    }
+  }
 
   if (onProgress) onProgress(50);
 

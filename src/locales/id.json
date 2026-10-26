@@ -767,5 +767,6 @@
   "word_to_pdf.error_invalid_docx": "Berkas ini bukan dokumen Word (.docx) yang valid atau berkas mengalami kerusakan.",
   "word_to_pdf.legacy_doc_hint": "Punya berkas .doc lama atau dokumen dengan makro khusus?",
   "word_to_pdf.open_external_fallback": "Gunakan konverter cloud eksternal",
+  "word_to_pdf.error_converting": "Gagal mengonversi lembar dokumen ke PDF. Silakan coba lagi.",
   "word_to_pdf.success": "Dokumen Word berhasil dikonversi ke PDF!"
 }
