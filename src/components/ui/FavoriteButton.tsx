@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 
 interface Props {
   toolId: string;
-  }
+}
 
 export function FavoriteButton({ toolId }: Props) {
   const [isFavorite, setIsFavorite] = useState(() => {
@@ -37,20 +37,24 @@ export function FavoriteButton({ toolId }: Props) {
     }
   };
 
+  const label = isFavorite ? 'Remove from favorites' : 'Add to favorites';
+
   return (
     <button
+      type="button"
       onClick={toggleFavorite}
-      className={`p-2 rounded-xl transition-all border ${
+      aria-pressed={isFavorite}
+      aria-label={label}
+      title={label}
+      className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
         isFavorite
-          ? 'bg-rose-50 dark:bg-rose-900/30 text-rose-500 border-rose-200 dark:border-rose-800/50 hover:bg-rose-100 dark:hover:bg-rose-900/50'
-          : 'bg-zinc-50 dark:bg-zinc-900 text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:text-rose-500 hover:border-rose-200 dark:hover:border-rose-800/50'
+          ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900/60 hover:bg-rose-100 dark:hover:bg-rose-950/60'
+          : 'bg-zinc-50 dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-200 dark:hover:border-rose-900/40 hover:bg-rose-50/50 dark:hover:bg-rose-950/20'
       }`}
-      aria-label="Toggle Favorite"
-      title="Toggle Favorite"
     >
       <Heart
         size={20}
-        className={`transition-all ${isFavorite ? 'fill-rose-500' : 'fill-transparent'}`}
+        className={`transition-colors ${isFavorite ? 'fill-rose-600 dark:fill-rose-400' : 'fill-transparent'}`}
       />
     </button>
   );

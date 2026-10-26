@@ -1,7 +1,7 @@
 import { withErrorBoundary } from '../ui/withErrorBoundary';
 import { useState, useEffect, useRef } from 'react';
 import { Dropzone } from '../ui/Dropzone';
-import { Download, ShieldCheck, Maximize2, RefreshCw } from 'lucide-react';
+import { Download, ShieldCheck, Maximize2, RefreshCw, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslations } from '../../lib/i18n';
 import { useDownload } from '../../lib/hooks/useDownload';
@@ -31,7 +31,6 @@ function SvgToPng({ lang = 'en' }: Props) {
           const content = e.target?.result as string;
           setSvgContent(content);
           
-          // Parse dimensions from SVG
           const parser = new DOMParser();
           const doc = parser.parseFromString(content, 'image/svg+xml');
           const svg = doc.querySelector('svg');
@@ -41,10 +40,10 @@ function SvgToPng({ lang = 'en' }: Props) {
             setDimensions({ width: w, height: h, originalWidth: w, originalHeight: h });
           }
         } catch {
-          toast('Failed to parse SVG file');
+          toast.error('Failed to parse SVG file');
         }
       };
-      reader.onerror = () => toast('Failed to read SVG file');
+      reader.onerror = () => toast.error('Failed to read SVG file');
       reader.readAsText(file);
     }
     return () => {
@@ -55,6 +54,12 @@ function SvgToPng({ lang = 'en' }: Props) {
 
   const handleFiles = (files: File[]) => {
     setFile(files[0]);
+  };
+
+  const clearFile = () => {
+    setFile(null);
+    setSvgContent(null);
+    setScale(1);
   };
 
   const updateScale = (newScale: number) => {
@@ -88,14 +93,14 @@ function SvgToPng({ lang = 'en' }: Props) {
         }
       } catch (err) {
         console.error(err);
-        toast('Failed to convert SVG to PNG');
+        toast.error('Failed to convert SVG to PNG');
       } finally {
         URL.revokeObjectURL(url);
         setIsProcessing(false);
       }
     };
     img.onerror = () => {
-      toast('Failed to load SVG for rendering');
+      toast.error('Failed to load SVG for rendering');
       URL.revokeObjectURL(url);
       setIsProcessing(false);
     };
@@ -108,40 +113,48 @@ function SvgToPng({ lang = 'en' }: Props) {
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
         {/* Preview Area */}
         <div className="space-y-6">
-          <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 shadow-inner flex items-center justify-center min-h-[400px] overflow-hidden">
+          <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 shadow-inner flex items-center justify-center min-h-[380px] overflow-hidden relative group">
             {svgContent ? (
               <div 
-                className="max-w-full max-h-[400px] shadow-2xl bg-white dark:bg-zinc-900 rounded-lg p-4"
+                className="max-w-full max-h-[380px] shadow-sm bg-white dark:bg-zinc-900 rounded-lg p-4 border border-zinc-200 dark:border-zinc-800"
                 dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(svgContent) }}
               />
             ) : (
-              <div className="animate-pulse flex flex-col items-center gap-4">
-                 <div className="w-16 h-16 bg-zinc-200 rounded-2xl"></div>
-                 <div className="w-32 h-4 bg-zinc-200 rounded-full"></div>
+              <div className="animate-pulse flex flex-col items-center gap-3">
+                 <div className="w-16 h-16 bg-zinc-200 dark:bg-zinc-800 rounded-xl"></div>
+                 <div className="w-28 h-3 bg-zinc-200 dark:bg-zinc-800 rounded-full"></div>
               </div>
             )}
+            <button 
+              type="button"
+              onClick={clearFile}
+              className="absolute top-4 right-4 min-w-[40px] min-h-[40px] bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg flex items-center justify-center shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+              aria-label={t('ui.remove_file')}
+            >
+              <X size={18} />
+            </button>
           </div>
         </div>
 
         {/* Controls Area */}
         <div className="space-y-6 flex flex-col justify-center">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 shadow-sm space-y-8">
-            <div className="flex items-center gap-4">
-               <div className="w-12 h-12 bg-zinc-900 text-white rounded-2xl flex items-center justify-center">
-                  <Maximize2 size={24} />
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 shadow-xs space-y-6">
+            <div className="flex items-center gap-3.5">
+               <div className="w-10 h-10 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg flex items-center justify-center shrink-0">
+                  <Maximize2 size={20} />
                </div>
                <div>
-                  <h4 className="font-bold text-zinc-900 dark:text-zinc-50 text-lg">{t('ui.output_size')}</h4>
-                  <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium">{t('ui.res_adjust_desc')}</p>
+                  <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-base">{t('ui.output_size')}</h4>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">{t('ui.res_adjust_desc')}</p>
                </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-               <div className="space-y-2">
-                  <label htmlFor="svg-width" className="text-xs font-black text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">{t('ui.width_px')}</label>
+               <div className="space-y-1.5">
+                  <label htmlFor="svg-width" className="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">{t('ui.width_px')}</label>
                   <input 
                     id="svg-width"
                     type="number" 
@@ -150,11 +163,11 @@ function SvgToPng({ lang = 'en' }: Props) {
                       const w = parseInt(e.target.value) || 0;
                       setDimensions(prev => ({ ...prev, width: w, height: Math.round(w * (prev.originalHeight / prev.originalWidth)) }));
                     }}
-                    className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl px-4 py-3 font-bold text-zinc-900 dark:text-zinc-50 outline-none focus:ring-2 focus:ring-zinc-900"
+                    className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
                   />
                </div>
-               <div className="space-y-2">
-                  <label htmlFor="svg-height" className="text-xs font-black text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">{t('ui.height_px')}</label>
+               <div className="space-y-1.5">
+                  <label htmlFor="svg-height" className="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">{t('ui.height_px')}</label>
                   <input 
                     id="svg-height"
                     type="number" 
@@ -163,40 +176,50 @@ function SvgToPng({ lang = 'en' }: Props) {
                       const h = parseInt(e.target.value) || 0;
                       setDimensions(prev => ({ ...prev, height: h, width: Math.round(h * (prev.originalWidth / prev.originalHeight)) }));
                     }}
-                    className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl px-4 py-3 font-bold text-zinc-900 dark:text-zinc-50 outline-none focus:ring-2 focus:ring-zinc-900"
+                    className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
                   />
                </div>
             </div>
 
-            <div className="flex gap-2">
-               {[1, 2, 4, 8].map(s => (
-                 <button 
-                   key={s}
-                   onClick={() => updateScale(s)}
-                   className={`flex-1 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${scale === s ? 'bg-zinc-900 text-white' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200'}`}
-                 >
-                   {s}x
-                 </button>
-               ))}
+            <div className="space-y-1.5">
+               <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider block">Scale Preset</span>
+               <div className="flex gap-2">
+                  {[1, 2, 4, 8].map(s => (
+                    <button 
+                      key={s}
+                      type="button"
+                      onClick={() => updateScale(s)}
+                      aria-pressed={scale === s}
+                      className={`flex-1 py-2 rounded-lg text-xs font-bold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 ${
+                        scale === s 
+                          ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900' 
+                          : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                      }`}
+                    >
+                      {s}x
+                    </button>
+                  ))}
+               </div>
             </div>
 
             <button 
+              type="button"
               onClick={convertToPng}
               disabled={isProcessing}
-              className="w-full py-5 bg-zinc-900 text-white rounded-2xl font-bold flex items-center justify-center gap-3 hover:bg-zinc-800 transition-all shadow-2xl shadow-zinc-200 hover:scale-[1.02]"
+              className="w-full py-3.5 px-6 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-zinc-800 dark:hover:bg-white transition-all shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 disabled:opacity-50"
             >
-              {isProcessing ? <RefreshCw size={22} className="animate-spin" /> : <Download size={22} />}
+              {isProcessing ? <RefreshCw size={18} className="animate-spin" /> : <Download size={18} />}
               {t('ui.convert_svg')}
             </button>
           </div>
 
-          <div className="bg-zinc-50 dark:bg-zinc-900/30 border border-zinc-100 dark:border-zinc-800/50 rounded-2xl p-6 flex gap-4 items-start">
-            <div className="p-2 bg-zinc-100 dark:bg-zinc-900/40 text-zinc-600 dark:text-zinc-400 rounded-xl">
+          <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 flex gap-4 items-start">
+            <div className="p-2 bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 rounded-lg border border-emerald-200 dark:border-emerald-800/40">
                <ShieldCheck size={20} />
             </div>
             <div>
-               <h4 className="font-bold text-emerald-900 text-sm mb-1">{t('ui.lossless_rendering')}</h4>
-               <p className="text-emerald-700/70 text-xs leading-relaxed">
+               <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-sm mb-0.5">{t('ui.lossless_rendering')}</h4>
+               <p className="text-zinc-600 dark:text-zinc-400 text-xs leading-relaxed">
                  {t('ui.svg_privacy_desc')}
                </p>
             </div>

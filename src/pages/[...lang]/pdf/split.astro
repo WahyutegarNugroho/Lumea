@@ -16,16 +16,5 @@ const t = useTranslations(lang);
 	category="pdf"
 	toolId="split"
 >
-	<PdfSplit client:only="react" lang={lang} />
-
-	<div slot="guide">
-		<h3>{t('guide.split.h1')}</h3>
-		<p>{t('guide.split.p1')}</p>
-		
-		<ul>
-			<li><strong>{t('guide.split.f1_t')}</strong> {t('guide.split.f1_d')}</li>
-			<li><strong>{t('guide.split.f2_t')}</strong> {t('guide.split.f2_d')}</li>
-			<li><strong>{t('guide.split.f3_t')}</strong> {t('guide.split.f3_d')}</li>
-		</ul>
-	</div>
+	<PdfSplit client:load lang={lang} />
 </ToolLayout>

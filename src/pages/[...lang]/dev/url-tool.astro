@@ -5,7 +5,7 @@ const { lang: langParam } = Astro.params;
 const lang = (langParam || 'en') as string;
 
 import ToolLayout from '../../../layouts/ToolLayout.astro';
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowLeftRight, Copy, Trash2 } from 'lucide-react';
 import { useTranslations } from '../../../lib/i18n';
 const t = useTranslations(lang);
 ---
@@ -14,36 +14,68 @@ const t = useTranslations(lang);
 	title={t('tool.url-tool.title')}
 	description={t('tool.url-tool.desc')}
 	category="dev"
+	toolId="url-tool"
 >
 	<div class="space-y-8">
 		<div class="grid grid-cols-1 lg:grid-cols-[1fr,auto,1fr] items-center gap-6">
 			<div>
-				<label class="tool-label" for="decoded-url">{t('ui.decoded_url')}</label>
+				<div class="flex items-center justify-between mb-2">
+					<label class="tool-label m-0" for="decoded-url">{t('ui.decoded_url')}</label>
+					<button 
+						id="copy-decoded-btn" 
+						type="button" 
+						class="text-xs font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 flex items-center gap-1 cursor-pointer"
+						data-copied={t('ui.copied')}
+					>
+						<Copy size={13} />
+						<span>{t('ui.copy')}</span>
+					</button>
+				</div>
 				<textarea 
 					id="decoded-url" 
-				 class="tool-input min-h-[300px] font-mono text-sm" 
+					class="tool-input min-h-[300px] font-mono text-sm" 
 					placeholder={t('ui.enter_decoded')}
 				></textarea>
 			</div>
 
 			<div class="flex flex-col gap-4">
-			<button id="convert-btn" class="tool-button-primary p-3 rounded-full flex items-center justify-center" aria-label="Convert">
-				<ArrowLeftRight size={24} className="rotate-90 lg:rotate-0" />
-			</button>
+				<button 
+					id="convert-btn" 
+					type="button" 
+					class="tool-button-primary p-3 rounded-lg flex items-center justify-center cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100" 
+					aria-label="Encode / Decode URL"
+					title="Encode / Decode URL"
+				>
+					<ArrowLeftRight size={20} className="rotate-90 lg:rotate-0" />
+				</button>
 			</div>
 
 			<div>
-				<label class="tool-label" for="encoded-url">{t('ui.encoded_url')}</label>
+				<div class="flex items-center justify-between mb-2">
+					<label class="tool-label m-0" for="encoded-url">{t('ui.encoded_url')}</label>
+					<button 
+						id="copy-encoded-btn" 
+						type="button" 
+						class="text-xs font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 flex items-center gap-1 cursor-pointer"
+						data-copied={t('ui.copied')}
+					>
+						<Copy size={13} />
+						<span>{t('ui.copy')}</span>
+					</button>
+				</div>
 				<textarea 
 					id="encoded-url" 
-				 class="tool-input min-h-[300px] font-mono text-sm" 
+					class="tool-input min-h-[300px] font-mono text-sm" 
 					placeholder={t('ui.enter_encoded')}
 				></textarea>
 			</div>
 		</div>
 
 		<div class="flex flex-wrap gap-4 pt-4 border-t border-zinc-100 dark:border-zinc-800">
-			<button id="clear-btn" class="tool-button-secondary">{t('ui.clear')}</button>
+			<button id="clear-btn" type="button" class="tool-button-secondary flex items-center gap-2 cursor-pointer">
+				<Trash2 size={16} />
+				{t('ui.clear')}
+			</button>
 		</div>
 	</div>
 
@@ -61,7 +93,10 @@ const t = useTranslations(lang);
 	window.addEventListener('error', e => console.error('[Tool Error]', e.error || e.message));
 	const decodedInput = document.getElementById('decoded-url') as HTMLTextAreaElement;
 	const encodedInput = document.getElementById('encoded-url') as HTMLTextAreaElement;
+	const convertBtn = document.getElementById('convert-btn');
 	const clearBtn = document.getElementById('clear-btn');
+	const copyDecodedBtn = document.getElementById('copy-decoded-btn');
+	const copyEncodedBtn = document.getElementById('copy-encoded-btn');
 
 	function encode() {
 		try {
@@ -82,8 +117,30 @@ const t = useTranslations(lang);
 	decodedInput?.addEventListener('input', encode);
 	encodedInput?.addEventListener('input', decode);
 
+	convertBtn?.addEventListener('click', () => {
+		if (decodedInput.value) {
+			encode();
+		} else if (encodedInput.value) {
+			decode();
+		}
+	});
+
 	clearBtn?.addEventListener('click', () => {
 		decodedInput.value = '';
 		encodedInput.value = '';
 	});
+
+	function handleCopy(btn: HTMLElement | null, text: string) {
+		if (!btn || !text) return;
+		navigator.clipboard.writeText(text).then(() => {
+			const span = btn.querySelector('span');
+			if (!span) return;
+			const original = span.textContent;
+			span.textContent = btn.dataset.copied || 'Copied!';
+			setTimeout(() => { span.textContent = original; }, 1500);
+		});
+	}
+
+	copyDecodedBtn?.addEventListener('click', () => handleCopy(copyDecodedBtn, decodedInput.value));
+	copyEncodedBtn?.addEventListener('click', () => handleCopy(copyEncodedBtn, encodedInput.value));
 </script>

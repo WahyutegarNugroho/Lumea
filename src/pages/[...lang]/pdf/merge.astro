@@ -16,17 +16,5 @@ const t = useTranslations(lang);
 	category="pdf"
 	toolId="merge"
 >
-	<PdfMerge client:only="react" lang={lang} />
-
-	<div slot="guide">
-		<h3>{t('guide.merge.h1')}</h3>
-		<ol>
-			<li>{t('guide.merge.s1')}</li>
-			<li>{t('guide.merge.s2')}</li>
-			<li>{t('guide.merge.s3')}</li>
-		</ol>
-
-		<h3>{t('guide.merge.h2')}</h3>
-		<p>{t('guide.merge.p1')}</p>
-	</div>
+	<PdfMerge client:load lang={lang} />
 </ToolLayout>

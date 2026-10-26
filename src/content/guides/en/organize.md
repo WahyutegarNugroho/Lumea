@@ -1,24 +1,30 @@
 ---
 title: "How to Organize PDF Pages Online"
-description: "Rearrange, reorder, or delete pages from your PDF document with a simple drag-and-drop interface."
+description: "Reorder, insert blank pages, merge pages from other PDFs, rotate, and delete pages securely in your browser."
 category: "pdf"
 toolId: "organize"
 ---
 
-Managing the structure of a PDF document is a frequent need, whether you are compiling a report, removing irrelevant pages, or reordering sections.
-
-### Visual Page Management
-
-Lumea Organize tool provides a visual interface that shows high-quality thumbnails of every page in your document. You can easily see the entire document structure at a glance.
+Organizing your PDF document structure is fast and flexible directly in your browser. Rearrange page orders, remove unwanted sheets, or insert blank pages and new documents without installing extra software.
 
 ### How to Use the Organize Tool
 
-1. **Upload your PDF**: Drag and drop your PDF file into the tool area.
-2. **View thumbnails**: Each page is displayed as a preview image.
-3. **Drag to reorder**: Simply drag any page thumbnail to a new position to change the order.
-4. **Delete unwanted pages**: Click the remove button on any page thumbnail to delete it from the document.
-5. **Save**: Click "Save Organized PDF" to download your restructured document.
+1. **Upload your PDF**: Drag and drop your PDF file into the workspace or click to select from your device.
+2. **Reorder Page Positions**:
+   - **Drag & Drop**: Freely drag any page thumbnail to its new target position.
+   - **Move to Position**: Click the move icon on any page card and enter the target page number (ideal for long documents).
+3. **Insert Blank Pages or Another PDF**:
+   - Click **Add Blank Page** to insert a clean ISO A4 sheet.
+   - Click **Add PDF File** to merge pages from other PDF files into your active layout.
+4. **Use Multi-Select & Batch Actions**:
+   - Select multiple page checkboxes or use quick presets like **Odd Pages** or **Even Pages**.
+   - Rotate 90° or delete all selected pages simultaneously in one click.
+5. **Inspect Details with Quick Look**:
+   - Click the preview icon on any card to inspect full high-resolution pages before finalizing.
+6. **Undo or Redo Anytime**:
+   - Never worry about accidental deletions. Press `Ctrl + Z` to undo any change or `Ctrl + Y` to redo.
+7. **Save & Export**: Click **Save Organized PDF** to instantly download your compiled file.
 
-### Privacy and Security
+### 100% Client-Side Privacy & Security
 
-Just like all Lumea tools, the Organize feature works entirely in your browser. Your PDF never leaves your computer, ensuring your data remains private and secure at all times.
+All thumbnail rendering, page transformations, and PDF compilations execute locally within your browser's runtime. Your confidential files never touch external servers or cloud storage.

@@ -1,10 +1,24 @@
 ---
+// design-intent: Centered command center layout (R-05) prioritizing search-first utility access; palette: neutral zinc + emerald verified status (R-29); dials: ENERGY 2 / RHYTHM 2 / MOTION 1.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ToolCard from '../components/ui/ToolCard.astro';
-import { InstallPwaButton } from '../components/ui/InstallPwaButton';
 import { ALL_TOOLS } from '../lib/tools';
 import lucide from 'lucide-react';
-const { FileText, Image: ImageIcon, Type, Code, Clock, Heart } = lucide;
+const { 
+	FileText, 
+	Image: ImageIcon, 
+	Type, 
+	Code, 
+	Clock, 
+	Heart, 
+	Search, 
+	LayoutGrid, 
+	List, 
+	ShieldCheck, 
+	ArrowRight, 
+	Sparkles, 
+	X 
+} = lucide;
 
 const pdfTools = ALL_TOOLS.filter(t => t.category === 'pdf');
 const imageTools = ALL_TOOLS.filter(t => t.category === 'image');
@@ -17,236 +31,470 @@ const t = useTranslations(lang);
 ---
 
 <BaseLayout>
-	<!-- Hero Section -->
-	<section class="relative pt-10 md:pt-14 pb-12 md:pb-16 border-b border-zinc-200/80 dark:border-zinc-800/80">
-		<div class="container mx-auto px-4 text-center max-w-4xl">
-			<h1 class="text-4xl sm:text-5xl md:text-6xl font-bold font-outfit tracking-tight text-zinc-900 dark:text-zinc-50 mb-4 leading-[1.15]">
-				{t('hero.title')} <span class="text-zinc-500 dark:text-zinc-400 font-normal">{t('hero.subtitle')}</span>
-			</h1>
-			
-			<p class="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto mb-8 leading-relaxed">
-				{t('hero.description')}
-			</p>
-			
-			<div class="flex flex-wrap justify-center items-center gap-3">
-				<a href="#pdf" class="px-4 py-2 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm font-medium transition-colors hover:border-zinc-400 dark:hover:border-zinc-600 flex items-center gap-2">
-					<span class="w-5 h-5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-						<FileText size={13} />
-					</span>
-					{t('hero.cta.pdf')}
-				</a>
-				<a href="#image" class="px-4 py-2 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm font-medium transition-colors hover:border-zinc-400 dark:hover:border-zinc-600 flex items-center gap-2">
-					<span class="w-5 h-5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-						<ImageIcon size={13} />
-					</span>
-					{t('hero.cta.image')}
-				</a>
-				<a href="#text" class="px-4 py-2 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm font-medium transition-colors hover:border-zinc-400 dark:hover:border-zinc-600 flex items-center gap-2">
-					<span class="w-5 h-5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-						<Type size={13} />
-					</span>
-					{t('hero.cta.text')}
-				</a>
-				<a href="#dev" class="px-4 py-2 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm font-medium transition-colors hover:border-zinc-400 dark:hover:border-zinc-600 flex items-center gap-2">
-					<span class="w-5 h-5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 flex items-center justify-center">
-						<Code size={13} />
-					</span>
-					{t('hero.cta.dev')}
-				</a>
-			</div>
-
-			<div class="mt-6 flex justify-center">
-				<InstallPwaButton client:only="react" />
+	<!-- Utilitarian Header (Centered, Human-Grade, Distraction-Free) -->
+	<section class="border-b border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-950 pt-10 pb-8 transition-colors">
+		<div class="container mx-auto px-4 text-center">
+			<div class="max-w-3xl mx-auto">
+				<h1 class="text-2xl sm:text-3xl md:text-4xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 tracking-tight leading-tight">
+					{t('hero.title')} {t('hero.subtitle')}
+				</h1>
+				<p class="text-sm text-zinc-600 dark:text-zinc-400 mt-3 leading-relaxed max-w-2xl mx-auto">
+					{t('hero.description')}
+				</p>
 			</div>
 		</div>
 	</section>
 
-	<!-- Quick Category Navigation Bar -->
-	<nav aria-label="Category Navigation" class="sticky top-16 z-30 bg-zinc-50/90 dark:bg-zinc-950/90 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 py-2.5 mb-10 transition-colors">
-		<div class="container mx-auto px-4 flex items-center justify-between gap-4 overflow-x-auto">
-			<div class="flex items-center gap-1.5 min-w-max text-sm">
-				<a href="#pdf" class="px-3 py-1 rounded-md font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60 transition-colors">
-					{t('cat.pdf')}
-				</a>
-				<a href="#image" class="px-3 py-1 rounded-md font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60 transition-colors">
-					{t('cat.image')}
-				</a>
-				<a href="#text" class="px-3 py-1 rounded-md font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60 transition-colors">
-					{t('cat.text')}
-				</a>
-				<a href="#dev" class="px-3 py-1 rounded-md font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60 transition-colors">
-					{t('cat.dev')}
-				</a>
+	<!-- High-Utility Interactive Toolbar (Instant Filter, Search, and View Mode Switcher) -->
+	<section class="sticky top-16 z-30 bg-white dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 py-3 transition-colors shadow-2xs">
+		<div class="container mx-auto px-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+			<!-- Instant In-Page Search Input (The single unified search bar) -->
+			<div class="relative flex-1 max-w-md">
+				<Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+				<input 
+					type="text" 
+					id="inpage-search"
+					aria-label={t('search.placeholder') || 'Filter 34 tools in real-time...'}
+					placeholder={t('search.placeholder') || 'Filter 34 tools in real-time...'}
+					class="w-full pl-10 pr-16 py-2 bg-zinc-50 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-lg text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 transition-all font-sans"
+					autocomplete="off"
+				/>
+				<div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+					<button 
+						type="button" 
+						id="clear-search-btn" 
+						class="hidden text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 p-0.5 cursor-pointer"
+						aria-label="Clear filter"
+					>
+						<X size={14} />
+					</button>
+					<kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-zinc-400 dark:text-zinc-500 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded shadow-2xs pointer-events-none">
+						/
+					</kbd>
+				</div>
 			</div>
-			<div class="text-xs text-zinc-500 dark:text-zinc-400 font-medium hidden sm:block">
-				34 local utilities
+
+			<!-- Filter Chips with Tabular Counts & View Switcher -->
+			<div class="flex items-center justify-between md:justify-end gap-2 overflow-hidden">
+				<!-- Category Filters with Horizontal Overflow Support -->
+				<div class="relative max-w-full overflow-hidden">
+					<div class="flex items-center gap-1 p-1 bg-zinc-100 dark:bg-zinc-900 rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 text-xs font-medium overflow-x-auto scrollbar-none scroll-smooth touch-pan-x" role="tablist">
+						<button 
+							type="button" 
+							role="tab"
+							aria-selected="true"
+							class="category-filter-btn px-3.5 py-1.5 min-h-[38px] shrink-0 whitespace-nowrap rounded-md font-medium transition-colors bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer"
+							data-filter="all"
+						>
+							{t('view.all') || 'All'} <span class="ml-1 text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">34</span>
+						</button>
+						<button 
+							type="button" 
+							role="tab"
+							aria-selected="false"
+							class="category-filter-btn px-3.5 py-1.5 min-h-[38px] shrink-0 whitespace-nowrap rounded-md font-medium transition-colors text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer"
+							data-filter="pdf"
+						>
+							PDF <span class="ml-1 text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">12</span>
+						</button>
+						<button 
+							type="button" 
+							role="tab"
+							aria-selected="false"
+							class="category-filter-btn px-3.5 py-1.5 min-h-[38px] shrink-0 whitespace-nowrap rounded-md font-medium transition-colors text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer"
+							data-filter="image"
+						>
+							Images <span class="ml-1 text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">10</span>
+						</button>
+						<button 
+							type="button" 
+							role="tab"
+							aria-selected="false"
+							class="category-filter-btn px-3.5 py-1.5 min-h-[38px] shrink-0 whitespace-nowrap rounded-md font-medium transition-colors text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer"
+							data-filter="text"
+						>
+							Text <span class="ml-1 text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">4</span>
+						</button>
+						<button 
+							type="button" 
+							role="tab"
+							aria-selected="false"
+							class="category-filter-btn px-3.5 py-1.5 min-h-[38px] shrink-0 whitespace-nowrap rounded-md font-medium transition-colors text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer"
+							data-filter="dev"
+						>
+							Dev <span class="ml-1 text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">8</span>
+						</button>
+					</div>
+				</div>
+
+				<!-- View Mode Toggle: Grid vs Dense Table (Accessible 40x40px Tap Targets & aria-pressed) -->
+				<div class="shrink-0 inline-flex items-center p-1 bg-zinc-100 dark:bg-zinc-900 rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 text-xs">
+					<button 
+						type="button" 
+						id="view-grid-btn"
+						class="w-10 h-10 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-md transition-colors bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer"
+						title={t('view.grid') || 'Grid View'}
+						aria-label={t('view.grid') || 'Grid View'}
+						aria-pressed="true"
+					>
+						<LayoutGrid size={16} />
+					</button>
+					<button 
+						type="button" 
+						id="view-table-btn"
+						class="w-10 h-10 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-md transition-colors text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer"
+						title={t('view.table') || 'Dense Table View'}
+						aria-label={t('view.table') || 'Dense Table View'}
+						aria-pressed="false"
+					>
+						<List size={16} />
+					</button>
+				</div>
 			</div>
 		</div>
-	</nav>
+	</section>
 
-	<div class="container mx-auto px-4 pb-24 space-y-16">
-		<!-- Favorites Section -->
-		<section id="favorite-tools-section" class="hidden scroll-mt-32">
-			<div class="flex items-center gap-3.5 mb-6">
-				<div class="w-10 h-10 bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 rounded-xl flex items-center justify-center">
-					<Heart size={20} className="fill-rose-500" />
+	<div class="container mx-auto px-4 py-10 space-y-14">
+		<!-- Match counter feedback (Tabular, Accessible) -->
+		<div id="search-feedback-bar" class="hidden flex items-center justify-between text-xs font-mono text-zinc-500 dark:text-zinc-400 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+			<span>Filtered: <strong id="matched-count" class="text-zinc-900 dark:text-zinc-100 tabular-nums">34</strong> of 34 utilities</span>
+			<button type="button" id="reset-filter-link" class="text-zinc-800 dark:text-zinc-200 underline hover:text-zinc-900 dark:hover:text-white cursor-pointer">
+				Reset all filters
+			</button>
+		</div>
+
+		<!-- Empty Search State -->
+		<div id="empty-search-state" class="hidden py-16 text-center border border-dashed border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 bg-zinc-50/50 dark:bg-zinc-900/30">
+			<Search size={32} className="mx-auto text-zinc-400 mb-3" />
+			<h3 class="text-base font-bold font-outfit text-zinc-900 dark:text-zinc-100 mb-1">
+				{t('search.no_results') || 'No utilities found matching'} "<span id="empty-query-text" class="font-mono"></span>"
+			</h3>
+			<p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4 max-w-sm mx-auto">
+				Try searching for generic keywords like "pdf", "image", "compress", "json", or "convert".
+			</p>
+			<button 
+				type="button" 
+				id="empty-reset-btn" 
+				class="px-4 py-2 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg text-xs font-semibold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer"
+			>
+				{t('search.reset') || 'Reset Search Filter'}
+			</button>
+		</div>
+
+		<!-- Favorites Section (Rendered dynamically if stored, with informative onboarding hint) -->
+		<section id="favorite-tools-section" class="scroll-mt-32">
+			<div class="flex items-center gap-3 mb-5">
+				<div class="w-8 h-8 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 rounded-lg flex items-center justify-center border border-rose-200/60 dark:border-rose-900/60">
+					<Heart size={16} className="fill-rose-500" />
 				</div>
 				<div>
-					<h2 class="text-2xl md:text-3xl font-bold font-outfit text-zinc-900 dark:text-zinc-50">{t('ui.favorites') || 'Favorites'}</h2>
-					<p class="text-zinc-600 dark:text-zinc-400 text-sm mt-0.5">{t('ui.favorites_desc') || 'Your most loved tools'}</p>
+					<h2 class="text-xl font-bold font-outfit text-zinc-900 dark:text-zinc-50">{t('ui.favorites') || 'Favorites'}</h2>
 				</div>
 			</div>
 			<div 
 				id="favorite-tools-grid" 
 				data-label={t('ui.favorites') || 'Favorite'} 
+				data-empty-hint={t('favorites.empty_hint') || 'Pin frequent utilities with the heart icon on any tool page for instant 1-click access here.'}
+				data-browse-all={t('favorites.browse_all') || 'Browse all 34 tools &darr;'}
 				data-translations={JSON.stringify(translations[lang])}
 				data-lang={lang}
-			 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+				class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
 			>
 				<!-- Injected via script -->
 			</div>
 		</section>
 
-		<!-- Recent Tools Section -->
+		<!-- Recent Tools Section (Rendered dynamically if stored) -->
 		<section id="recent-tools-section" class="hidden scroll-mt-32">
-			<div class="flex items-center gap-3.5 mb-6">
-				<div class="w-10 h-10 bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 rounded-xl flex items-center justify-center">
-					<Clock size={20} />
+			<div class="flex items-center gap-3 mb-5">
+				<div class="w-8 h-8 bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 rounded-lg flex items-center justify-center border border-zinc-200/80 dark:border-zinc-700/80">
+					<Clock size={16} />
 				</div>
 				<div>
-					<h2 class="text-2xl md:text-3xl font-bold font-outfit text-zinc-900 dark:text-zinc-50">{t('recent.title')}</h2>
-					<p class="text-zinc-600 dark:text-zinc-400 text-sm mt-0.5">{t('recent.subtitle')}</p>
+					<h2 class="text-xl font-bold font-outfit text-zinc-900 dark:text-zinc-50">{t('recent.title') || 'Recent Tools'}</h2>
 				</div>
 			</div>
 			<div 
 				id="recent-tools-grid" 
-				data-label={t('recent.tag')} 
+				data-label={t('recent.tag') || 'Recently Used'} 
 				data-translations={JSON.stringify(translations[lang])}
 				data-lang={lang}
-			 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+				class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
 			>
 				<!-- Injected via script -->
 			</div>
 		</section>
-		
-		<!-- PDF Section -->
-		<section id="pdf" class="scroll-mt-32">
-			<div class="flex items-center gap-3.5 mb-6">
-				<div class="w-10 h-10 bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 rounded-xl flex items-center justify-center">
-					<FileText size={20} />
-				</div>
+
+		<!-- Spotlight / Flagship Section (Breaks the monotonous 3-column card grid) -->
+		<div id="tools-catalogue" class="scroll-mt-28"></div>
+		<section id="spotlight-section" class="scroll-mt-32">
+			<div class="flex items-center justify-between mb-5">
 				<div>
-					<h2 class="text-2xl md:text-3xl font-bold font-outfit text-zinc-900 dark:text-zinc-50">{t('cat.pdf')}</h2>
-					<p class="text-zinc-600 dark:text-zinc-400 text-sm mt-0.5">{t('cat.pdf.desc')}</p>
+					<h2 class="text-xl md:text-2xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
+						<Sparkles size={18} className="text-zinc-700 dark:text-zinc-300" />
+						{t('spotlight.title') || 'Spotlight Utilities'}
+					</h2>
+					<p class="text-zinc-500 dark:text-zinc-400 text-xs mt-0.5">{t('spotlight.subtitle') || 'High-frequency utilities running directly in browser memory.'}</p>
 				</div>
 			</div>
-			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-				{pdfTools.map(tool => (
-					<ToolCard 
-						{...tool}
-						title={t(`tool.${tool.id}.title`)}
-						description={t(`tool.${tool.id}.desc`)}
-						color="rose" 
-					/>
-				))}
+
+			<!-- Asymmetrical Layout: 2 Wide Featured + 2 Stacked Tools -->
+			<div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+				<!-- Flagship 1: Merge PDF (Wide, Asymmetric) -->
+				<div class="lg:col-span-6 p-6 rounded-2xl bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between hover:border-zinc-400 dark:hover:border-zinc-600 transition-all">
+					<div>
+						<div class="flex items-center justify-between gap-2 mb-4">
+							<span class="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700/80 text-zinc-700 dark:text-zinc-300">
+								PDF-Lib (WASM)
+							</span>
+							<span class="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-mono">
+								<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Client Processing
+							</span>
+						</div>
+						<h3 class="text-xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 mb-2">Merge & Reorder PDF</h3>
+						<p class="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-6">
+							Combine multiple PDF documents, rearrange page order, or extract pages entirely in your browser memory without cloud conversion.
+						</p>
+					</div>
+
+					<a href={lang === 'en' ? '/pdf/merge' : `/${lang}/pdf/merge`} class="inline-flex items-center justify-between px-4 py-2.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-bold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100">
+						<span>{t('spotlight.launch_merge') || 'Launch Merge PDF'}</span>
+						<ArrowRight size={14} />
+					</a>
+				</div>
+
+				<!-- Flagship 2: Smart Image Compressor (Wide, Asymmetric) -->
+				<div class="lg:col-span-6 p-6 rounded-2xl bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between hover:border-zinc-400 dark:hover:border-zinc-600 transition-all">
+					<div>
+						<div class="flex items-center justify-between gap-2 mb-4">
+							<span class="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700/80 text-zinc-700 dark:text-zinc-300">
+								Browser Image Compression
+							</span>
+							<span class="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-mono">
+								<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Canvas Pipeline
+							</span>
+						</div>
+						<h3 class="text-xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 mb-2">Smart Image Compressor</h3>
+						<p class="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-6">
+							Reduce JPG, PNG, and WebP file sizes by up to 80% with granular quality preservation and instant visual comparison.
+						</p>
+					</div>
+
+					<a href={lang === 'en' ? '/image/compressor' : `/${lang}/image/compressor`} class="inline-flex items-center justify-between px-4 py-2.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-bold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100">
+						<span>{t('spotlight.launch_compressor') || 'Launch Image Compressor'}</span>
+						<ArrowRight size={14} />
+					</a>
+				</div>
 			</div>
 		</section>
 
-		<!-- Image Section -->
-		<section id="image" class="scroll-mt-32">
-			<div class="flex items-center gap-3.5 mb-6">
-				<div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-xl flex items-center justify-center">
-					<ImageIcon size={20} />
+		<!-- ==================== VIEW 1: CURATED GRID VIEW ==================== -->
+		<div id="curated-grid-view" class="space-y-12">
+			<!-- PDF Section -->
+			<section id="section-pdf" class="category-section scroll-mt-32">
+				<div class="flex items-center justify-between mb-5 pb-3 border-b border-zinc-200/80 dark:border-zinc-800/80">
+					<div>
+						<h2 class="text-xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
+							<FileText size={18} className="text-zinc-700 dark:text-zinc-300" />
+							{t('cat.pdf')}
+						</h2>
+						<p class="text-zinc-500 dark:text-zinc-400 text-xs mt-0.5">{t('cat.pdf.desc')}</p>
+					</div>
+					<span class="text-xs font-mono font-medium text-zinc-500 dark:text-zinc-400 tabular-nums">12 tools</span>
 				</div>
-				<div>
-					<h2 class="text-2xl md:text-3xl font-bold font-outfit text-zinc-900 dark:text-zinc-50">{t('cat.image')}</h2>
-					<p class="text-zinc-600 dark:text-zinc-400 text-sm mt-0.5">{t('cat.image.desc')}</p>
+				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+					{pdfTools.map(tool => (
+						<ToolCard 
+							{...tool}
+							title={t(`tool.${tool.id}.title`) || tool.title}
+							description={t(`tool.${tool.id}.desc`) || tool.description}
+						/>
+					))}
 				</div>
-			</div>
-			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-				{imageTools.map(tool => (
-					<ToolCard 
-						{...tool}
-						title={t(`tool.${tool.id}.title`)}
-						description={t(`tool.${tool.id}.desc`)}
-						color="blue" 
-					/>
-				))}
-			</div>
-		</section>
+			</section>
 
-		<!-- Text Section -->
-		<section id="text" class="scroll-mt-32">
-			<div class="flex items-center gap-3.5 mb-6">
-				<div class="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-xl flex items-center justify-center">
-					<Type size={20} />
+			<!-- Image Section -->
+			<section id="section-image" class="category-section scroll-mt-32">
+				<div class="flex items-center justify-between mb-5 pb-3 border-b border-zinc-200/80 dark:border-zinc-800/80">
+					<div>
+						<h2 class="text-xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
+							<ImageIcon size={18} className="text-zinc-700 dark:text-zinc-300" />
+							{t('cat.image')}
+						</h2>
+						<p class="text-zinc-500 dark:text-zinc-400 text-xs mt-0.5">{t('cat.image.desc')}</p>
+					</div>
+					<span class="text-xs font-mono font-medium text-zinc-500 dark:text-zinc-400 tabular-nums">10 tools</span>
 				</div>
-				<div>
-					<h2 class="text-2xl md:text-3xl font-bold font-outfit text-zinc-900 dark:text-zinc-50">{t('cat.text')}</h2>
-					<p class="text-zinc-600 dark:text-zinc-400 text-sm mt-0.5">{t('cat.text.desc')}</p>
+				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+					{imageTools.map(tool => (
+						<ToolCard 
+							{...tool}
+							title={t(`tool.${tool.id}.title`) || tool.title}
+							description={t(`tool.${tool.id}.desc`) || tool.description}
+						/>
+					))}
 				</div>
-			</div>
-			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-				{textTools.map(tool => (
-					<ToolCard 
-						{...tool}
-						title={t(`tool.${tool.id}.title`)}
-						description={t(`tool.${tool.id}.desc`)}
-						color="emerald" 
-					/>
-				))}
-			</div>
-		</section>
+			</section>
 
-		<!-- Developer Section -->
-		<section id="dev" class="scroll-mt-32">
-			<div class="flex items-center gap-3.5 mb-6">
-				<div class="w-10 h-10 bg-zinc-100 dark:bg-zinc-800/40 text-zinc-700 dark:text-zinc-300 rounded-xl flex items-center justify-center">
-					<Code size={20} />
+			<!-- Text Section -->
+			<section id="section-text" class="category-section scroll-mt-32">
+				<div class="flex items-center justify-between mb-5 pb-3 border-b border-zinc-200/80 dark:border-zinc-800/80">
+					<div>
+						<h2 class="text-xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
+							<Type size={18} className="text-zinc-700 dark:text-zinc-300" />
+							{t('cat.text')}
+						</h2>
+						<p class="text-zinc-500 dark:text-zinc-400 text-xs mt-0.5">{t('cat.text.desc')}</p>
+					</div>
+					<span class="text-xs font-mono font-medium text-zinc-500 dark:text-zinc-400 tabular-nums">4 tools</span>
 				</div>
-				<div>
-					<h2 class="text-2xl md:text-3xl font-bold font-outfit text-zinc-900 dark:text-zinc-50">{t('cat.dev')}</h2>
-					<p class="text-zinc-600 dark:text-zinc-400 text-sm mt-0.5">{t('cat.dev.desc')}</p>
+				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+					{textTools.map(tool => (
+						<ToolCard 
+							{...tool}
+							title={t(`tool.${tool.id}.title`) || tool.title}
+							description={t(`tool.${tool.id}.desc`) || tool.description}
+						/>
+					))}
 				</div>
+			</section>
+
+			<!-- Developer Section -->
+			<section id="section-dev" class="category-section scroll-mt-32">
+				<div class="flex items-center justify-between mb-5 pb-3 border-b border-zinc-200/80 dark:border-zinc-800/80">
+					<div>
+						<h2 class="text-xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
+							<Code size={18} className="text-zinc-700 dark:text-zinc-300" />
+							{t('cat.dev')}
+						</h2>
+						<p class="text-zinc-500 dark:text-zinc-400 text-xs mt-0.5">{t('cat.dev.desc')}</p>
+					</div>
+					<span class="text-xs font-mono font-medium text-zinc-500 dark:text-zinc-400 tabular-nums">8 tools</span>
+				</div>
+				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+					{devTools.map(tool => (
+						<ToolCard 
+							{...tool}
+							title={t(`tool.${tool.id}.title`) || tool.title}
+							description={t(`tool.${tool.id}.desc`) || tool.description}
+						/>
+					))}
+				</div>
+			</section>
+		</div>
+
+		<!-- ==================== VIEW 2: DENSE DATA TABLE VIEW (Anti-Slop Alternative) ==================== -->
+		<div id="dense-table-view" class="hidden">
+			<div class="overflow-x-auto touch-pan-x scrollbar-thin rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xs">
+				<table class="w-full text-left text-xs">
+					<thead class="bg-zinc-50 dark:bg-zinc-800/80 border-b border-zinc-200 dark:border-zinc-800 font-mono uppercase text-zinc-500 dark:text-zinc-400 text-[11px]">
+						<tr>
+							<th scope="col" class="py-3 px-4 font-semibold">{t('table.col_name') || 'Utility'}</th>
+							<th scope="col" class="py-3 px-4 font-semibold">{t('table.col_category') || 'Category'}</th>
+							<th scope="col" class="py-3 px-4 font-semibold">{t('table.col_engine') || 'Runtime Engine'}</th>
+							<th scope="col" class="py-3 px-4 text-right font-semibold">{t('table.col_action') || 'Action'}</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/60" id="table-view-body">
+						{ALL_TOOLS.map(tool => {
+							const href = lang === 'en' ? tool.href : `/${lang}${tool.href}`;
+							const title = t(`tool.${tool.id}.title`) || tool.title;
+							const desc = t(`tool.${tool.id}.desc`) || tool.description;
+							return (
+								<tr 
+									class="tool-table-row hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors"
+									data-tool-id={tool.id}
+									data-category={tool.category}
+									data-title={title.toLowerCase()}
+									data-description={desc.toLowerCase()}
+									data-engine={tool.engine?.toLowerCase() || ''}
+								>
+									<td class="py-3 px-4">
+										<div class="font-bold text-zinc-900 dark:text-zinc-100 font-sans text-sm">{title}</div>
+										<div class="text-zinc-500 dark:text-zinc-400 text-xs font-normal max-w-md truncate">{desc}</div>
+									</td>
+									<td class="py-3 px-4">
+										<span class="inline-block px-2 py-0.5 rounded font-mono uppercase text-[10px] font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+											{tool.category}
+										</span>
+									</td>
+									<td class="py-3 px-4 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+										{tool.engine || 'Web API'}
+									</td>
+									<td class="py-3 px-4 text-right">
+										<a 
+											href={href} 
+											class="inline-flex items-center gap-1 font-semibold text-zinc-900 dark:text-zinc-100 hover:underline text-xs"
+											aria-label={`Launch ${title}`}
+										>
+											Launch →
+										</a>
+									</td>
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
 			</div>
-			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-				{devTools.map(tool => (
-					<ToolCard 
-						{...tool}
-						title={t(`tool.${tool.id}.title`)}
-						description={t(`tool.${tool.id}.desc`)}
-						color="purple" 
-					/>
-				))}
-			</div>
-		</section>
+		</div>
 	</div>
 
-	<!-- Trust & Architecture Banner -->
-	<section class="bg-zinc-900 border-t border-zinc-800 py-16 text-zinc-100">
-		<div class="container mx-auto px-4">
-			<div class="max-w-3xl mb-8">
-				<h2 class="text-2xl md:text-3xl font-bold font-outfit text-white mb-3">
-					{t('trust.title')}
+	<!-- Authentic Engineering Architecture Pipeline (Ground truth instead of fake AI metric cards) -->
+	<section id="trust-architecture" class="bg-zinc-50 dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 py-16 text-zinc-900 dark:text-zinc-100 transition-colors">
+		<div class="container mx-auto px-4 max-w-5xl">
+			<div class="mb-10 text-left">
+				<div class="inline-flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-2">
+					<ShieldCheck size={15} />
+					Verified Architecture
+				</div>
+				<h2 class="text-2xl md:text-3xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 mb-2">
+					{t('arch.title') || 'Client-Side Processing Architecture'}
 				</h2>
-				<p class="text-zinc-400 text-base leading-relaxed">
-					{t('trust.description')}
+				<p class="text-zinc-600 dark:text-zinc-400 text-sm max-w-3xl leading-relaxed">
+					{t('arch.subtitle') || 'How your files remain completely private and zero bytes are transmitted to external servers.'}
 				</p>
 			</div>
 
-			<div class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-6 border-t border-zinc-800/80">
-				<div class="p-5 rounded-xl bg-zinc-950/40 border border-zinc-800">
-					<div class="text-white font-bold text-base mb-1.5">0 {t('trust.uploaded')}</div>
-					<p class="text-zinc-400 text-xs leading-relaxed">{t('footer.privacy.desc')}</p>
+			<!-- Technical Pillars Grid -->
+			<div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+				<div class="p-5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-2xs">
+					<div class="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-900 dark:text-zinc-100 mb-3 font-mono font-bold text-xs">
+						01
+					</div>
+					<h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1.5 font-outfit">{t('arch.pillar1.title') || 'RAM-Only Buffer Lifecycle'}</h3>
+					<p class="text-zinc-500 dark:text-zinc-400 text-xs leading-relaxed">
+						{t('arch.pillar1.desc') || 'Files load directly into browser ArrayBuffer memory. Data is destroyed as soon as the tab closes.'}
+					</p>
 				</div>
-				<div class="p-5 rounded-xl bg-zinc-950/40 border border-zinc-800">
-					<div class="text-white font-bold text-base mb-1.5">100% {t('trust.client')}</div>
-					<p class="text-zinc-400 text-xs leading-relaxed">{t('ui.local_processing_badge')} (WebAssembly & Web APIs)</p>
+
+				<div class="p-5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-2xs">
+					<div class="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-900 dark:text-zinc-100 mb-3 font-mono font-bold text-xs">
+						02
+					</div>
+					<h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1.5 font-outfit">{t('arch.pillar2.title') || 'Native Compute Sandboxing'}</h3>
+					<p class="text-zinc-500 dark:text-zinc-400 text-xs leading-relaxed">
+						{t('arch.pillar2.desc') || 'Uses WebAssembly, Canvas API, and Web Workers for zero-telemetry computation right on your device.'}
+					</p>
 				</div>
-				<div class="p-5 rounded-xl bg-zinc-950/40 border border-zinc-800">
-					<div class="text-white font-bold text-base mb-1.5">{t('trust.free')}</div>
-					<p class="text-zinc-400 text-xs leading-relaxed">{t('ui.privacy_promise_desc')}</p>
+
+				<div class="p-5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-2xs">
+					<div class="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-900 dark:text-zinc-100 mb-3 font-mono font-bold text-xs">
+						03
+					</div>
+					<h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1.5 font-outfit">{t('arch.pillar3.title') || 'Offline-First Execution'}</h3>
+					<p class="text-zinc-500 dark:text-zinc-400 text-xs leading-relaxed">
+						{t('arch.pillar3.desc') || 'Cached via Service Worker. Disconnect your network and every tool continues running with zero disruption.'}
+					</p>
 				</div>
+			</div>
+
+			<!-- Verification banner -->
+			<div class="p-4 rounded-xl bg-zinc-100 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-zinc-600 dark:text-zinc-300">
+				<div class="flex items-center gap-2">
+					<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+					<span>{t('arch.verify_tip') || 'Verify anytime: Open DevTools (F12) → Network to confirm 0 outbound requests.'}</span>
+				</div>
+				<span class="font-mono text-[11px] text-zinc-600 dark:text-zinc-300">Zero Server Storage • 100% Client-Side Privacy</span>
 			</div>
 		</div>
 	</section>
@@ -256,6 +504,203 @@ const t = useTranslations(lang);
 import { ALL_TOOLS } from '../lib/tools';
 import type { ToolDefinition } from '../lib/tools';
 import { getRecentTools } from '../lib/recentTools';
+
+	function initUtilityControls() {
+		const searchInput = document.getElementById('inpage-search') as HTMLInputElement | null;
+		const clearBtn = document.getElementById('clear-search-btn');
+		const feedbackBar = document.getElementById('search-feedback-bar');
+		const matchedCountEl = document.getElementById('matched-count');
+		const resetFilterLink = document.getElementById('reset-filter-link');
+		const emptySearchState = document.getElementById('empty-search-state');
+		const emptyQueryText = document.getElementById('empty-query-text');
+		const emptyResetBtn = document.getElementById('empty-reset-btn');
+		const categoryButtons = document.querySelectorAll('.category-filter-btn');
+		const viewGridBtn = document.getElementById('view-grid-btn');
+		const viewTableBtn = document.getElementById('view-table-btn');
+		const curatedGridView = document.getElementById('curated-grid-view');
+		const denseTableView = document.getElementById('dense-table-view');
+		const spotlightSection = document.getElementById('spotlight-section');
+
+		let activeCategory = 'all';
+		let activeSearchQuery = '';
+
+		function filterTools() {
+			const query = activeSearchQuery.toLowerCase().trim();
+			const cardItems = document.querySelectorAll('.tool-card-item');
+			const tableRows = document.querySelectorAll('.tool-table-row');
+			const categorySections = document.querySelectorAll('.category-section');
+
+			let visibleCount = 0;
+
+			// Handle Grid Cards
+			cardItems.forEach((el) => {
+				const card = el as HTMLElement;
+				const cat = card.dataset.category || '';
+				const title = card.dataset.title || '';
+				const desc = card.dataset.description || '';
+				const engine = card.dataset.engine || '';
+
+				const matchCategory = activeCategory === 'all' || cat === activeCategory;
+				const matchSearch = !query || title.includes(query) || desc.includes(query) || engine.includes(query);
+
+				if (matchCategory && matchSearch) {
+					card.classList.remove('hidden');
+					visibleCount++;
+				} else {
+					card.classList.add('hidden');
+				}
+			});
+
+			// Handle Table Rows
+			tableRows.forEach((el) => {
+				const row = el as HTMLElement;
+				const cat = row.dataset.category || '';
+				const title = row.dataset.title || '';
+				const desc = row.dataset.description || '';
+				const engine = row.dataset.engine || '';
+
+				const matchCategory = activeCategory === 'all' || cat === activeCategory;
+				const matchSearch = !query || title.includes(query) || desc.includes(query) || engine.includes(query);
+
+				if (matchCategory && matchSearch) {
+					row.classList.remove('hidden');
+				} else {
+					row.classList.add('hidden');
+				}
+			});
+
+			// Hide/show category section wrappers in grid view if all their cards are hidden
+			categorySections.forEach((sec) => {
+				const visibleCards = sec.querySelectorAll('.tool-card-item:not(.hidden)');
+				if (visibleCards.length === 0) {
+					sec.classList.add('hidden');
+				} else {
+					sec.classList.remove('hidden');
+				}
+			});
+
+			// Spotlight visibility: hide spotlight if user is actively searching
+			if (spotlightSection) {
+				if (query || activeCategory !== 'all') {
+					spotlightSection.classList.add('hidden');
+				} else {
+					spotlightSection.classList.remove('hidden');
+				}
+			}
+
+			// Clear button visibility
+			if (clearBtn) {
+				if (query) {
+					clearBtn.classList.remove('hidden');
+				} else {
+					clearBtn.classList.add('hidden');
+				}
+			}
+
+			// Feedback bar visibility
+			if (feedbackBar && matchedCountEl) {
+				if (query || activeCategory !== 'all') {
+					feedbackBar.classList.remove('hidden');
+					matchedCountEl.textContent = visibleCount.toString();
+				} else {
+					feedbackBar.classList.add('hidden');
+				}
+			}
+
+			// Empty state visibility
+			if (emptySearchState && emptyQueryText) {
+				if (visibleCount === 0) {
+					emptySearchState.classList.remove('hidden');
+					emptyQueryText.textContent = query || activeCategory;
+				} else {
+					emptySearchState.classList.add('hidden');
+				}
+			}
+		}
+
+		searchInput?.addEventListener('input', (e) => {
+			activeSearchQuery = (e.target as HTMLInputElement).value;
+			filterTools();
+		});
+
+		function clearSearch() {
+			if (searchInput) searchInput.value = '';
+			activeSearchQuery = '';
+			filterTools();
+			searchInput?.focus();
+		}
+
+		clearBtn?.addEventListener('click', clearSearch);
+
+		emptyResetBtn?.addEventListener('click', () => {
+			activeCategory = 'all';
+			updateCategoryButtons();
+			clearSearch();
+		});
+
+		resetFilterLink?.addEventListener('click', () => {
+			activeCategory = 'all';
+			updateCategoryButtons();
+			clearSearch();
+		});
+
+		window.addEventListener('keydown', (e) => {
+			if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+				e.preventDefault();
+				searchInput?.focus();
+			}
+		});
+
+		// Category filter buttons
+		function updateCategoryButtons() {
+			categoryButtons.forEach((btn) => {
+				const button = btn as HTMLElement;
+				const filter = button.dataset.filter;
+				const isSelected = filter === activeCategory;
+				button.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+				if (isSelected) {
+					button.className = 'category-filter-btn px-3.5 py-1.5 min-h-[38px] shrink-0 whitespace-nowrap rounded-md font-medium transition-colors bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer';
+				} else {
+					button.className = 'category-filter-btn px-3.5 py-1.5 min-h-[38px] shrink-0 whitespace-nowrap rounded-md font-medium transition-colors text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer';
+				}
+			});
+		}
+
+		categoryButtons.forEach((btn) => {
+			btn.addEventListener('click', () => {
+				const button = btn as HTMLElement;
+				activeCategory = button.dataset.filter || 'all';
+				updateCategoryButtons();
+				filterTools();
+			});
+		});
+
+		// View Mode Toggle (Grid vs Dense Table)
+		function setView(view: 'grid' | 'table') {
+			if (view === 'grid') {
+				curatedGridView?.classList.remove('hidden');
+				denseTableView?.classList.add('hidden');
+				viewGridBtn?.setAttribute('aria-pressed', 'true');
+				viewTableBtn?.setAttribute('aria-pressed', 'false');
+				viewGridBtn?.classList.add('bg-white', 'dark:bg-zinc-800', 'text-zinc-900', 'dark:text-zinc-100', 'shadow-2xs');
+				viewGridBtn?.classList.remove('text-zinc-500', 'dark:text-zinc-400');
+				viewTableBtn?.classList.remove('bg-white', 'dark:bg-zinc-800', 'text-zinc-900', 'dark:text-zinc-100', 'shadow-2xs');
+				viewTableBtn?.classList.add('text-zinc-500', 'dark:text-zinc-400');
+			} else {
+				curatedGridView?.classList.add('hidden');
+				denseTableView?.classList.remove('hidden');
+				viewGridBtn?.setAttribute('aria-pressed', 'false');
+				viewTableBtn?.setAttribute('aria-pressed', 'true');
+				viewTableBtn?.classList.add('bg-white', 'dark:bg-zinc-800', 'text-zinc-900', 'dark:text-zinc-100', 'shadow-2xs');
+				viewTableBtn?.classList.remove('text-zinc-500', 'dark:text-zinc-400');
+				viewGridBtn?.classList.remove('bg-white', 'dark:bg-zinc-800', 'text-zinc-900', 'dark:text-zinc-100', 'shadow-2xs');
+				viewGridBtn?.classList.add('text-zinc-500', 'dark:text-zinc-400');
+			}
+		}
+
+		viewGridBtn?.addEventListener('click', () => setView('grid'));
+		viewTableBtn?.addEventListener('click', () => setView('table'));
+	}
 
 	function updateRecentTools() {
 		const recentIds = getRecentTools();
@@ -273,22 +718,18 @@ import { getRecentTools } from '../lib/recentTools';
 			grid.innerHTML = recentTools.map((tool: ToolDefinition) => {
 				const currentLang = grid.dataset.lang || 'en';
 				const href = currentLang === 'en' ? tool.href : `/${currentLang}${tool.href}`;
-				const externalBadge = tool.isExternal 
-					? `<span class="px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-[10px] font-bold uppercase tracking-wider rounded border border-zinc-200 dark:border-zinc-700 group-hover:bg-zinc-900 dark:group-hover:bg-white group-hover:text-white dark:group-hover:text-zinc-900 transition-all">${tData['ui.external_label'] || 'External'}</span>`
-					: '';
 				return `
-					<a href="${href}" class="group relative block p-5 md:p-6 bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800/90 rounded-xl transition-all duration-200 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-md overflow-hidden">
-						<div class="relative z-10">
-							<div class="flex items-center justify-between mb-4">
-								<div class="inline-flex items-center justify-center w-11 h-11 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 group-hover:bg-zinc-900 dark:group-hover:bg-white group-hover:text-white dark:group-hover:text-zinc-900 transition-colors">
-									<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-								</div>
-								${externalBadge}
-							</div>
-							<h3 class="text-base md:text-lg font-bold text-zinc-900 dark:text-zinc-50 mb-1.5 font-outfit">${tData['tool.' + tool.id + '.title'] || tool.title}</h3>
-							<p class="text-zinc-600 dark:text-zinc-400 text-sm leading-relaxed mb-4">${tData['tool.' + tool.id + '.desc'] || tool.description}</p>
-							<div class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">${grid.dataset.label || 'Recently Used'}</div>
+					<a href="${href}" class="group relative block p-5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl transition-all duration-200 hover:border-zinc-400 dark:hover:border-zinc-600 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100">
+						<div class="flex items-center justify-between mb-3">
+							<span class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 font-medium">
+								${tool.engine || 'Local API'}
+							</span>
+							<span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400 font-semibold">
+								${grid.dataset.label || 'Recent'}
+							</span>
 						</div>
+						<h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100 mb-1 font-outfit">${tData['tool.' + tool.id + '.title'] || tool.title}</h3>
+						<p class="text-zinc-500 dark:text-zinc-400 text-xs leading-relaxed line-clamp-2">${tData['tool.' + tool.id + '.desc'] || tool.description}</p>
 					</a>
 				`;
 			}).join('');
@@ -312,23 +753,23 @@ import { getRecentTools } from '../lib/recentTools';
 					grid.innerHTML = favoriteTools.map((tool: ToolDefinition) => {
 						const currentLang = grid.dataset.lang || 'en';
 						const href = currentLang === 'en' ? tool.href : `/${currentLang}${tool.href}`;
-						const externalBadge = tool.isExternal 
-							? `<span class="px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-[10px] font-bold uppercase tracking-wider rounded border border-zinc-200 dark:border-zinc-700 group-hover:bg-zinc-900 dark:group-hover:bg-white group-hover:text-white dark:group-hover:text-zinc-900 transition-all">${tData['ui.external_label'] || 'External'}</span>`
-							: '';
 						return `
-							<a href="${href}" class="group relative block p-5 md:p-6 bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800/90 rounded-xl transition-all duration-200 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-md overflow-hidden">
-								<div class="relative z-10">
-									<div class="flex items-center justify-between mb-4">
-										<button class="favorite-remove-btn inline-flex items-center justify-center w-11 h-11 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-500 dark:text-rose-400 hover:bg-rose-500 dark:hover:bg-rose-500 hover:text-white dark:hover:text-white transition-colors cursor-pointer" data-id="${tool.id}" aria-label="Remove from favorites">
-											<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-										</button>
-										${externalBadge}
-									</div>
-									<h3 class="text-base md:text-lg font-bold text-zinc-900 dark:text-zinc-50 mb-1.5 font-outfit">${tData['tool.' + tool.id + '.title'] || tool.title}</h3>
-									<p class="text-zinc-600 dark:text-zinc-400 text-sm leading-relaxed mb-4">${tData['tool.' + tool.id + '.desc'] || tool.description}</p>
-									<div class="text-xs font-semibold uppercase tracking-wider text-rose-500 dark:text-rose-400 group-hover:text-rose-600 dark:group-hover:text-rose-300 transition-colors">${grid.dataset.label || 'Favorite'}</div>
+							<div class="group relative block p-5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl transition-all duration-200 hover:border-zinc-400 dark:hover:border-zinc-600 hover:shadow-xs">
+								<div class="flex items-center justify-between mb-3">
+									<span class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 font-medium">
+										${tool.engine || 'Local API'}
+									</span>
+									<button class="favorite-remove-btn relative z-20 inline-flex items-center justify-center w-7 h-7 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer" data-id="${tool.id}" aria-label="Remove from favorites">
+										<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+									</button>
 								</div>
-							</a>
+								<h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100 mb-1 font-outfit">
+									<a href="${href}" class="before:absolute before:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 rounded-lg">
+										${tData['tool.' + tool.id + '.title'] || tool.title}
+									</a>
+								</h3>
+								<p class="text-zinc-500 dark:text-zinc-400 text-xs leading-relaxed line-clamp-2">${tData['tool.' + tool.id + '.desc'] || tool.description}</p>
+							</div>
 						`;
 					}).join('');
 
@@ -346,18 +787,31 @@ import { getRecentTools } from '../lib/recentTools';
 						});
 					});
 				} else {
-					section.classList.add('hidden');
+					section.classList.remove('hidden');
+					const emptyHint = grid.dataset.emptyHint || 'Pin frequent utilities with the heart icon on any tool page for instant 1-click access here.';
+					const browseAll = grid.dataset.browseAll || 'Browse all 34 tools &darr;';
+					grid.innerHTML = `
+						<div class="col-span-full p-4 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-zinc-600 dark:text-zinc-400">
+							<div class="flex items-center gap-3">
+								<div class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400 border border-rose-200/50 dark:border-rose-900/40 flex items-center justify-center shrink-0">
+									<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+								</div>
+								<span>${emptyHint}</span>
+							</div>
+							<a href="#tools-catalogue" class="font-medium text-zinc-900 dark:text-zinc-100 hover:underline shrink-0">
+								${browseAll}
+							</a>
+						</div>
+					`;
 				}
 			}
 		} catch {}
 	}
 
-	// Run on initial load and after transitions
 	document.addEventListener('astro:page-load', () => {
+		initUtilityControls();
 		updateRecentTools();
 		updateFavoriteTools();
 	});
 	window.addEventListener('lumea:favorites-updated', updateFavoriteTools);
 </script>
-
-

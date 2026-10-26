@@ -8,7 +8,7 @@ import '@fontsource/outfit/600.css';
 import '@fontsource/outfit/700.css';
 import '../styles/global.css';
 import lucide from 'lucide-react';
-const { ShieldCheck, Mail } = lucide;
+const { ShieldCheck, Mail, Search } = lucide;
 import { ClientRouter } from 'astro:transitions';
 import CommandPalette from '../components/ui/CommandPalette.astro';
 import LanguagePicker from '../components/ui/LanguagePicker.astro';
@@ -91,14 +91,14 @@ const canonicalURL = new URL(getLocalizedPath(cleanPath, lang), baseUrl);
 		</script>
 	</head>
 	<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 font-sans min-h-screen flex flex-col transition-colors duration-300">
-		<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-zinc-900 focus:text-white focus:rounded-xl focus:text-sm focus:font-bold">
+		<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-zinc-900 dark:focus:bg-zinc-100 focus:text-white dark:focus:text-zinc-900 focus:rounded-lg focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:text-sm focus:font-bold">
 			Skip to main content
 		</a>
 		<header class="sticky top-0 z-50 w-full border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md transition-colors duration-300">
 			<div class="container mx-auto px-4 h-16 flex items-center">
 				<!-- Logo Section -->
 				<div class="flex-1 flex items-center">
-					<a href={getLocalizedPath('/', lang)} class="flex items-center gap-2 group">
+					<a href={getLocalizedPath('/', lang)} class="flex items-center gap-2 group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100">
 						<div class="w-8 h-8 bg-zinc-900 dark:bg-white rounded-lg flex items-center justify-center transition-transform group-hover:scale-110">
 							<span class="text-white dark:text-zinc-900 font-bold text-xl leading-none">L</span>
 						</div>
@@ -107,19 +107,20 @@ const canonicalURL = new URL(getLocalizedPath(cleanPath, lang), baseUrl);
 				</div>
 				
 				<!-- Nav Section (Centered) -->
-				<nav class="hidden md:flex items-center justify-center gap-8">
-					<a href={getLocalizedPath('/', lang)} class="text-sm font-bold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors uppercase tracking-widest">{t('nav.home')}</a>
-					<a href={getLocalizedPath('/#pdf', lang)} class="text-sm font-bold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors uppercase tracking-widest">{t('nav.tools')}</a>
-					<a href={getLocalizedPath('/blog', lang)} class="text-sm font-bold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors uppercase tracking-widest">{t('nav.blog')}</a>
+				<nav class="hidden md:flex items-center justify-center gap-6">
+					<a href={getLocalizedPath('/', lang)} class="text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100">{t('nav.home')}</a>
+					<a href={getLocalizedPath('/#tools-catalogue', lang)} class="text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100">{t('nav.tools')}</a>
+					<a href={getLocalizedPath('/blog', lang)} class="text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100">{t('nav.blog')}</a>
 				</nav>
 
 				<!-- Right Section -->
-				<div class="flex-1 flex items-center justify-end gap-4">
+				<div class="flex-1 flex items-center justify-end gap-3 sm:gap-4">
 					<ThemeToggle client:only="react" />
 					<LanguagePicker />
-					<button id="search-trigger" class="flex items-center gap-2 px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-500 dark:text-zinc-400 rounded-lg text-xs font-medium transition-colors border border-zinc-200 dark:border-zinc-700">
-						<span>{t('nav.tools')}</span>
-						<kbd class="font-sans">Ctrl+K</kbd>
+					<button id="search-trigger" class="flex items-center gap-2 px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-400 rounded-lg text-xs font-medium transition-colors border border-zinc-200 dark:border-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer" aria-label={t('nav.search_trigger')}>
+						<Search size={14} className="text-zinc-500 dark:text-zinc-400" />
+						<span class="hidden sm:inline">{t('nav.search_trigger')}</span>
+						<kbd class="font-sans px-1.5 py-0.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded text-[10px] shadow-xs">Ctrl+K</kbd>
 					</button>
 					<div class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 rounded-full border border-emerald-100 dark:border-emerald-800 text-xs font-medium">
 						<ShieldCheck size={14} />
@@ -162,7 +163,7 @@ const canonicalURL = new URL(getLocalizedPath(cleanPath, lang), baseUrl);
 						<h4 class="font-bold text-zinc-900 dark:text-zinc-50 mb-6 uppercase tracking-widest text-xs">{t('footer.company')}</h4>
 						<ul class="space-y-4 text-sm text-zinc-500 dark:text-zinc-400">
 							<li><a href={getLocalizedPath('/blog', lang)} class="hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors">{t('nav.blog')}</a></li>
-							<li><a href="#" class="hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors">{t('nav.about')}</a></li>
+							<li><a href={getLocalizedPath('/#trust-architecture', lang)} class="hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors">{t('nav.about')}</a></li>
 						</ul>
 					</div>
 				</div>

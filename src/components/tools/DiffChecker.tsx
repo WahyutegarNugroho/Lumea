@@ -59,7 +59,6 @@ function DiffChecker({ lang = 'en' }: Props) {
   const compareTexts = () => {
     setIsProcessing(true);
     
-    // Process in a short timeout to allow UI to update (spinner)
     setTimeout(() => {
       const lines1 = text1.split(/\r?\n/);
       const lines2 = text2.split(/\r?\n/);
@@ -71,9 +70,7 @@ function DiffChecker({ lang = 'en' }: Props) {
         const change = changes[i];
         const nextChange = changes[i + 1];
 
-        // Advanced internal logic to detect modifications within lines
         if (change.type === 'removed' && nextChange && nextChange.type === 'added') {
-          // Tokenize by words/chars for inline diff
           const tokens1 = change.value.split(/(\s+)/);
           const tokens2 = nextChange.value.split(/(\s+)/);
           const wordDiff = computeDiff(tokens1, tokens2);
@@ -111,34 +108,32 @@ function DiffChecker({ lang = 'en' }: Props) {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
+    <div className="space-y-8">
       {!isCompared ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between px-2">
-              <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">{t('ui.original_text')}</label>
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-zinc-50 dark:bg-zinc-900/30 rounded-full animate-pulse"></div>
-                <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-tighter">{t('ui.original')}</span>
-              </div>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between px-1">
+              <label htmlFor="orig-text" className="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                {t('ui.original_text')}
+              </label>
             </div>
             <textarea
-              className="tool-input min-h-[600px] font-mono text-sm p-8 leading-relaxed bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 focus:bg-white dark:bg-zinc-900 transition-all shadow-inner rounded-2xl"
+              id="orig-text"
+              className="w-full min-h-[480px] font-mono text-sm p-4 leading-relaxed bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:bg-white dark:focus:bg-zinc-900 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 transition-colors"
               placeholder={t('ui.paste_original')}
               value={text1}
               onChange={(e) => setText1(e.target.value)}
             />
           </div>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between px-2">
-              <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">{t('ui.changed_text')}</label>
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-zinc-50 dark:bg-zinc-900/30 rounded-full animate-pulse"></div>
-                <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-tighter">{t('ui.modified')}</span>
-              </div>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between px-1">
+              <label htmlFor="mod-text" className="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                {t('ui.changed_text')}
+              </label>
             </div>
             <textarea
-              className="tool-input min-h-[600px] font-mono text-sm p-8 leading-relaxed bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 focus:bg-white dark:bg-zinc-900 transition-all shadow-inner rounded-2xl"
+              id="mod-text"
+              className="w-full min-h-[480px] font-mono text-sm p-4 leading-relaxed bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:bg-white dark:focus:bg-zinc-900 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 transition-colors"
               placeholder={t('ui.paste_modified')}
               value={text2}
               onChange={(e) => setText2(e.target.value)}
@@ -146,75 +141,58 @@ function DiffChecker({ lang = 'en' }: Props) {
           </div>
         </div>
       ) : (
-        <div className="bg-zinc-950 rounded-2xl border border-zinc-800 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
-          <div className="flex items-center justify-between p-8 border-b border-zinc-900 bg-zinc-950/50 backdrop-blur-xl rounded-t-[2rem]">
-            <h3 className="text-white font-bold font-outfit text-xl flex items-center gap-3">
-              <div className="w-10 h-10 bg-zinc-900 rounded-2xl flex items-center justify-center border border-zinc-800">
-                <Columns2 size={20} className="text-zinc-500 dark:text-zinc-400" />
+        <div className="bg-zinc-950 rounded-xl border border-zinc-800 overflow-hidden shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-4 p-5 border-b border-zinc-800 bg-zinc-900/50">
+            <h3 className="text-white font-bold font-outfit text-base flex items-center gap-2.5">
+              <div className="w-8 h-8 bg-zinc-800 rounded-lg flex items-center justify-center border border-zinc-700">
+                <Columns2 size={16} className="text-zinc-400" />
               </div>
               {t('ui.comp_result')}
             </h3>
-            <div className="flex gap-4">
+            <div className="flex gap-2">
               <button 
+                type="button"
                 onClick={() => setIsCompared(false)}
-                className="px-6 py-2 bg-zinc-900 text-zinc-500 dark:text-zinc-400 hover:text-white rounded-xl text-xs font-bold border border-zinc-800 transition-all active:scale-95"
+                className="px-4 py-2 bg-zinc-800 text-zinc-200 hover:text-white rounded-lg text-xs font-bold border border-zinc-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
               >
                 {t('ui.edit_input')}
               </button>
               <button 
+                type="button"
                 onClick={clear}
-                className="px-6 py-2 bg-zinc-50 dark:bg-zinc-900/10 text-rose-400 hover:bg-zinc-50 dark:bg-zinc-900/20 rounded-xl text-xs font-bold transition-all active:scale-95"
+                className="px-4 py-2 bg-rose-950/40 text-rose-300 hover:bg-rose-900/50 rounded-lg text-xs font-bold border border-rose-900/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
               >
                 {t('ui.clear')}
               </button>
             </div>
           </div>
 
-          <div className="bg-zinc-950 p-6 font-mono text-[13px] leading-relaxed max-h-[70vh] overflow-y-auto custom-scrollbar relative">
-            <div className="absolute top-0 right-0 w-8 h-8 bg-gradient-to-bl from-zinc-950 to-transparent pointer-events-none z-10 rounded-tr-[2rem]"></div>
+          <div className="bg-zinc-950 p-4 font-mono text-xs leading-relaxed max-h-[70vh] overflow-y-auto custom-scrollbar">
             {diffLines.length === 0 ? (
-              <div className="py-20 text-center text-zinc-600 dark:text-zinc-300 font-bold italic">
+              <div className="py-16 text-center text-zinc-400 font-bold">
                 {t('ui.no_diff')}
               </div>
             ) : (
               diffLines.map((line, idx) => (
                 <div 
-                  key={idx}
-                  className={`group flex items-start gap-4 min-h-[1.5rem] ${
-                    line.type === 'added' ? 'bg-zinc-50 dark:bg-zinc-900/5' :
-                    line.type === 'removed' ? 'bg-zinc-50 dark:bg-zinc-900/5' : ''
+                  key={idx} 
+                  className={`flex gap-3 py-1 px-3 rounded ${
+                    line.type === 'added' 
+                      ? 'bg-emerald-950/30 text-emerald-300 border-l-2 border-emerald-500' 
+                      : line.type === 'removed' 
+                        ? 'bg-rose-950/30 text-rose-300 border-l-2 border-rose-500' 
+                        : 'text-zinc-400'
                   }`}
                 >
-                  <div className={`w-12 shrink-0 select-none text-[10px] font-bold text-center py-1 rounded-md transition-colors ${
-                    line.type === 'added' ? 'text-emerald-500/40 bg-zinc-50 dark:bg-zinc-900/10' :
-                    line.type === 'removed' ? 'text-rose-500/40 bg-zinc-50 dark:bg-zinc-900/10' :
-                    'text-zinc-800'
-                  }`}>
-                    {idx + 1}
-                  </div>
-                  
-                  <div className={`w-6 shrink-0 select-none text-center font-black ${
-                    line.type === 'added' ? 'text-emerald-500' :
-                    line.type === 'removed' ? 'text-rose-500' :
-                    'text-zinc-800'
-                  }`}>
+                  <span className="w-6 shrink-0 select-none font-bold text-center text-zinc-600">
                     {line.type === 'added' ? '+' : line.type === 'removed' ? '-' : ' '}
-                  </div>
-
-                  <div className={`flex-1 whitespace-pre-wrap py-0.5 px-2 rounded ${
-                    line.type === 'added' ? 'text-emerald-300' :
-                    line.type === 'removed' ? 'text-rose-300' :
-                    'text-zinc-500 dark:text-zinc-400'
-                  }`}>
+                  </span>
+                  <div className="flex-1 whitespace-pre-wrap break-all">
                     {line.parts ? (
                       line.parts.map((part, pIdx) => (
                         <span 
                           key={pIdx} 
-                          className={
-                            part.type === 'added' ? 'bg-zinc-50 dark:bg-zinc-900/40 text-white font-bold px-0.5 rounded shadow-[0_0_10px_rgba(16,185,129,0.3)]' :
-                            part.type === 'removed' ? 'bg-zinc-50 dark:bg-zinc-900/40 text-white font-bold px-0.5 rounded shadow-[0_0_10px_rgba(244,63,94,0.3)]' :
-                            ''
-                          }
+                          className={part.type !== 'same' ? (part.type === 'added' ? 'bg-emerald-800/60 text-white px-1 rounded' : 'bg-rose-800/60 text-white px-1 rounded') : ''}
                         >
                           {part.value}
                         </span>
@@ -232,34 +210,32 @@ function DiffChecker({ lang = 'en' }: Props) {
 
       {/* Action Bar */}
       {!isCompared && (
-        <div className="flex justify-center pt-8">
+        <div className="flex justify-center pt-4">
           <button 
+            type="button"
             onClick={compareTexts}
             disabled={isProcessing}
-            className={`group relative px-12 py-6 bg-zinc-900 text-white rounded-2xl font-black text-lg overflow-hidden transition-all hover:scale-[1.02] active:scale-95 shadow-2xl shadow-zinc-200 ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
+            className={`px-8 py-3.5 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-bold text-sm flex items-center gap-2 transition-colors hover:bg-zinc-800 dark:hover:bg-white shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            <div className="relative z-10 flex items-center gap-3">
-              {isProcessing ? (
-                <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
-              ) : (
-                <Zap size={22} className="text-amber-400" />
-              )}
-              {isProcessing ? t('ui.processing') : t('ui.compare_now')}
-            </div>
+            {isProcessing ? (
+              <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></div>
+            ) : (
+              <Zap size={18} className="text-amber-400 dark:text-amber-500" />
+            )}
+            {isProcessing ? t('ui.processing') : t('ui.compare_now')}
           </button>
         </div>
       )}
 
       {/* Guide Area */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl p-10 shadow-sm flex items-start gap-8">
-        <div className="w-16 h-16 bg-zinc-50 dark:bg-zinc-950 rounded-2xl flex items-center justify-center shrink-0">
-          <Info className="text-zinc-500 dark:text-zinc-400" />
+      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 shadow-xs flex items-start gap-4">
+        <div className="w-10 h-10 bg-zinc-100 dark:bg-zinc-800 rounded-lg flex items-center justify-center shrink-0 border border-zinc-200 dark:border-zinc-700">
+          <Info size={20} className="text-zinc-600 dark:text-zinc-400" />
         </div>
-        <div className="space-y-3">
-          <h4 className="text-lg font-bold text-zinc-900 dark:text-zinc-50">{t('ui.zero_dep_engine')}</h4>
-          <p className="text-zinc-500 dark:text-zinc-400 text-sm leading-relaxed max-w-3xl">
-            {t('ui.zero_dep_desc')}
+        <div className="space-y-1">
+          <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-base">{t('ui.diff_guide_title')}</h4>
+          <p className="text-zinc-600 dark:text-zinc-400 text-sm leading-relaxed">
+            {t('ui.diff_guide_desc')}
           </p>
         </div>
       </div>

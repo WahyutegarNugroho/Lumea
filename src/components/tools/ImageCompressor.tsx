@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import imageCompression from 'browser-image-compression';
 import { Dropzone } from '../ui/Dropzone';
 import { Download, Shrink, FileImage, Loader2, X } from 'lucide-react';
@@ -27,6 +27,15 @@ function ImageCompressor({ lang = 'en' }: Props) {
   const [quality, setQuality] = useState(0.8);
   const [isProcessingAll, setIsProcessingAll] = useState(false);
 
+  // Cleanup object URLs on unmount
+  useEffect(() => {
+    return () => {
+      files.forEach(f => {
+        if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
+        if (f.url) URL.revokeObjectURL(f.url);
+      });
+    };
+  }, [files]);
 
   const handleFiles = (newFiles: File[]) => {
     const formatted = newFiles.map(f => ({
@@ -34,7 +43,7 @@ function ImageCompressor({ lang = 'en' }: Props) {
       originalSize: f.size,
       compressedSize: 0,
       url: '',
-      previewUrl: URL.createObjectURL(f), // Buat SATU KALI saat state diinisiasi, bukan di dalam render!
+      previewUrl: URL.createObjectURL(f),
       status: 'pending' as const
     }));
     setFiles(prev => [...prev, ...formatted]);
@@ -60,7 +69,6 @@ function ImageCompressor({ lang = 'en' }: Props) {
     let successCount = 0;
     
     const updatedFiles = [...files];
-    
     const processingToast = toast.loading(t('ui.compressing') || "Compressing images...");
     
     for (let i = 0; i < updatedFiles.length; i++) {
@@ -74,7 +82,7 @@ function ImageCompressor({ lang = 'en' }: Props) {
           maxSizeMB: 1,
           maxWidthOrHeight: 1920,
           useWebWorker: true,
-          initialQuality: quality,
+          initialQuality: quality
         };
 
         const compressedFile = await imageCompression(updatedFiles[i].file, options);
@@ -110,59 +118,71 @@ function ImageCompressor({ lang = 'en' }: Props) {
       ) : (
         <div className="space-y-6">
           <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6">
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
               <h3 className="font-bold text-zinc-900 dark:text-zinc-50 flex items-center gap-2 uppercase tracking-wider text-sm">
                 <FileImage size={18} />
                 {t('tool.compressor.title')} ({files.length})
               </h3>
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <label htmlFor="img-quality" className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase">{t('ui.settings')}</label>
-                  <input 
-                    id="img-quality"
-                    type="range" min="0.1" max="1" step="0.1" value={quality}
-                    onChange={(e) => setQuality(parseFloat(e.target.value))}
-                    className="accent-zinc-900 dark:accent-zinc-100 w-24"
-                  />
-                  <span className="text-xs font-bold text-zinc-900 dark:text-zinc-50 w-8">{Math.round(quality * 100)}%</span>
-                </div>
+              <div className="flex items-center gap-3">
+                <label htmlFor="img-quality" className="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
+                  {t('ui.settings')}
+                </label>
+                <input 
+                  id="img-quality"
+                  type="range" 
+                  min="0.1" 
+                  max="1" 
+                  step="0.1" 
+                  value={quality}
+                  onChange={(e) => setQuality(parseFloat(e.target.value))}
+                  className="accent-zinc-900 dark:accent-zinc-100 w-28 cursor-pointer"
+                />
+                <span className="text-xs font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100 w-10 text-right">
+                  {Math.round(quality * 100)}%
+                </span>
               </div>
             </div>
 
             <div className="space-y-3">
               {files.map((item, index) => (
-                <div key={`${item.file.name}-${index}`} className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl p-4 flex items-center gap-4 group">
+                <div key={`${item.file.name}-${index}`} className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 flex items-center gap-4">
                   <div className="w-12 h-12 bg-zinc-50 dark:bg-zinc-950 rounded-lg overflow-hidden flex-shrink-0 border border-zinc-100 dark:border-zinc-800">
-                    <img src={item.previewUrl} className="w-full h-full object-cover" alt="Preview" />
+                    <img src={item.previewUrl} className="w-full h-full object-cover" alt={`${item.file.name} preview`} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold text-zinc-900 dark:text-zinc-50 truncate">{item.file.name}</div>
-                    <div className="text-[10px] text-zinc-500 dark:text-zinc-400 font-medium">
+                    <div className="text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">{item.file.name}</div>
+                    <div className="text-[11px] font-mono tabular-nums text-zinc-600 dark:text-zinc-400">
                       {(item.originalSize / 1024).toFixed(1)} KB 
                       {item.compressedSize > 0 && ` → ${(item.compressedSize / 1024).toFixed(1)} KB`}
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-3">
-                    {item.status === 'processing' && <Loader2 size={16} className="animate-spin text-zinc-500 dark:text-zinc-400" />}
+                  <div className="flex items-center gap-2">
+                    {item.status === 'processing' && <Loader2 size={18} className="animate-spin text-zinc-500 dark:text-zinc-400" />}
                     {item.status === 'completed' && (
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-full">
+                        <span className="text-xs font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded">
                           -{Math.round((1 - item.compressedSize / item.originalSize) * 100)}%
                         </span>
                         <button 
+                          type="button"
                           onClick={() => {
                             download(item.url, `compressed-${item.file.name}`);
                             toast.success("Download started");
                           }}
-                          className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:text-zinc-50 transition-colors"
-                          aria-label={t('ui.download')}
+                          className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
+                          aria-label={`${t('ui.download')} ${item.file.name}`}
                         >
                           <Download size={18} />
                         </button>
                       </div>
                     )}
-                    <button onClick={() => removeFile(index)} className="text-zinc-300 hover:text-rose-500 transition-colors" aria-label={t('ui.remove_file')}>
+                    <button 
+                      type="button"
+                      onClick={() => removeFile(index)} 
+                      className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-zinc-400 dark:text-zinc-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500" 
+                      aria-label={`${t('ui.remove_file')} ${item.file.name}`}
+                    >
                       <X size={18} />
                     </button>
                   </div>
@@ -171,18 +191,20 @@ function ImageCompressor({ lang = 'en' }: Props) {
             </div>
           </div>
 
-          <div className="flex gap-4">
+          <div className="flex flex-col sm:flex-row gap-3">
             <button 
+              type="button"
               onClick={compressAll}
               disabled={isProcessingAll || files.every(f => f.status === 'completed')}
-              className="flex-1 py-4 bg-zinc-900 text-white rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-zinc-800 transition-all shadow-xl shadow-zinc-200 disabled:opacity-50"
+              className="flex-1 py-3.5 px-6 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-zinc-800 dark:hover:bg-white transition-all shadow-xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
             >
-              {isProcessingAll ? <Loader2 size={20} className="animate-spin" /> : <Shrink size={20} />}
+              {isProcessingAll ? <Loader2 size={18} className="animate-spin" /> : <Shrink size={18} />}
               {t('tool.compressor.title')}
             </button>
             <button 
+              type="button"
               onClick={clearFiles}
-              className="px-8 py-4 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border border-zinc-200 dark:border-zinc-800 rounded-2xl font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 dark:bg-zinc-950 transition-all disabled:opacity-50"
+              className="px-6 py-3.5 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-lg font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-all disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
             >
               {t('ui.clear')}
             </button>

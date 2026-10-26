@@ -11,11 +11,11 @@ Menggabungkan file PDF adalah tugas umum bagi siswa, peneliti, dan profesional b
 Kebanyakan "penggabung PDF online" mengharuskan Anda mengunggah dokumen sensitif ke server cloud mereka. Ini menimbulkan risiko privasi yang signifikan. Alat Gabung Lumea bekerja sepenuhnya di browser Anda. File Anda tidak pernah meninggalkan perangkat Anda.
 
 ### Panduan Langkah demi Langkah
-1. **Siapkan file Anda**: Pastikan semua dokumen PDF yang ingin Anda gabungkan dapat diakses di perangkat Anda.
-2. **Unggah ke Lumea**: Seret dan lepas file Anda ke area alat Gabung PDF.
-3. **Periksa urutan**: Lumea memungkinkan Anda melihat daftar file. Saat ini, Anda dapat menghapus dan menambahkannya kembali untuk mendapatkan urutan yang sempurna.
-4. **Klik Gabung**: Tekan tombol "Merge PDFs".
-5. **Unduh**: Browser Anda akan langsung menghasilkan dan mengunduh dokumen yang digabungkan.
+1. **Siapkan & Unggah Dokumen**: Seret dan lepas beberapa file PDF sekaligus ke area unggah atau pilih dari perangkat Anda.
+2. **Atur Urutan Dokumen**: Geser dokumen menggunakan pegangan tarik (drag handle) atau tombol panah naik/turun (▲ / ▼). Anda juga dapat menggunakan tombol urut otomatis (A–Z, Z–A, atau Balik Urutan).
+3. **Pilih Rentang Halaman (Opsional)**: Tentukan halaman tertentu per dokumen yang ingin dimasukkan (misal: `1-3, 5` atau `all`). Jumlah halaman yang akan digabung akan terhitung otomatis secara real-time.
+4. **Beri Nama File Output**: Masukkan nama file yang diinginkan pada kolom Nama File Output agar hasil unduhan langsung rapi.
+5. **Gabung & Unduh**: Periksa ringkasan dokumen dan total halaman pada kartu informasi, lalu klik tombol **Gabungkan PDF**. Hasil gabungan akan langsung tersimpan di komputer Anda tanpa diunggah ke internet.
 
 ### Detail Teknis
-Kami menggunakan `pdf-lib` standar industri untuk menangani manipulasi PDF tingkat rendah. Ini memastikan bahwa dokumen yang dihasilkan sesuai dengan spesifikasi PDF 1.7 dan tetap dapat dibaca di semua penampil modern.
+Lumea memanfaatkan pustaka standar industri `pdf-lib` dan `pdfjs-dist` yang berjalan sepenuhnya secara lokal di WebAssembly/JavaScript browser Anda. Seluruh proses penggabungan, pemilihan rentang halaman, dan penyusunan ulang berlangsung 100% di perangkat Anda, menjaga privasi data Anda tetap aman.

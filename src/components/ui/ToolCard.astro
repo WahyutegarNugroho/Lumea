@@ -1,57 +1,71 @@
 ---
-import { type LucideIcon, ArrowRight } from 'lucide-react';
+import { type LucideIcon, ArrowUpRight } from 'lucide-react';
 import { useTranslations, type Locale, getLocalizedPath } from '../../lib/i18n';
 
 interface Props {
+	id?: string;
 	title: string;
 	description: string;
 	href: string;
 	icon: LucideIcon;
-	color: 'blue' | 'purple' | 'emerald' | 'orange' | 'rose' | 'amber';
+	color?: 'blue' | 'purple' | 'emerald' | 'orange' | 'rose' | 'amber';
 	isExternal?: boolean;
+	engine?: string;
+	category?: string;
 }
 
-const { title, description, href, icon: Icon, color, isExternal = false } = Astro.props;
+const { id, title, description, href, icon: Icon, isExternal = false, engine, category } = Astro.props;
 
 const lang = (Astro.currentLocale || 'en') as Locale;
 const t = useTranslations(lang);
-
-const colorMap: Record<string, { bg: string; text: string }> = {
-	blue: { bg: 'bg-blue-100 dark:bg-blue-900/40', text: 'text-blue-600 dark:text-blue-400' },
-	purple: { bg: 'bg-zinc-100 dark:bg-zinc-800/40', text: 'text-zinc-600 dark:text-zinc-400' },
-	emerald: { bg: 'bg-emerald-100 dark:bg-emerald-900/40', text: 'text-emerald-600 dark:text-emerald-400' },
-	rose: { bg: 'bg-rose-100 dark:bg-rose-900/40', text: 'text-rose-600 dark:text-rose-400' },
-	amber: { bg: 'bg-amber-100 dark:bg-amber-900/40', text: 'text-amber-600 dark:text-amber-400' },
-	orange: { bg: 'bg-orange-100 dark:bg-orange-900/40', text: 'text-orange-600 dark:text-orange-400' },
-};
-
-const classes = colorMap[color] || colorMap.blue;
 ---
 
-<a href={getLocalizedPath(href, lang)} class="group relative block p-5 md:p-6 bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800/90 rounded-xl transition-all duration-200 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-md overflow-hidden">
-	<div class="relative z-10">
-		<div class="flex items-center justify-between mb-4">
-			<div class={`inline-flex items-center justify-center w-11 h-11 rounded-lg transition-colors duration-200 ${classes.bg} ${classes.text}`}>
-				<Icon size={22} strokeWidth={2} />
+<a 
+	href={getLocalizedPath(href, lang)} 
+	class="tool-card-item group relative flex flex-col justify-between p-5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl transition-all duration-200 hover:border-zinc-400 dark:hover:border-zinc-600 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
+	data-tool-id={id}
+	data-category={category}
+	data-title={title.toLowerCase()}
+	data-description={description.toLowerCase()}
+	data-engine={engine?.toLowerCase() || ''}
+>
+	<div>
+		<div class="flex items-center justify-between gap-2 mb-3.5">
+			<div class="w-10 h-10 rounded-lg bg-zinc-100 dark:bg-zinc-800/90 border border-zinc-200/80 dark:border-zinc-700/80 text-zinc-800 dark:text-zinc-200 flex items-center justify-center transition-all duration-200 group-hover:bg-zinc-900 dark:group-hover:bg-zinc-100 group-hover:text-white dark:group-hover:text-zinc-900 group-hover:border-zinc-900 dark:group-hover:border-white">
+				<Icon size={20} strokeWidth={1.8} />
 			</div>
-			{isExternal && (
-				<span class="px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-[10px] font-bold uppercase tracking-wider rounded border border-zinc-200 dark:border-zinc-700 group-hover:bg-zinc-900 dark:group-hover:bg-white group-hover:text-white dark:group-hover:text-zinc-900 group-hover:border-zinc-900 dark:group-hover:border-white transition-all">
-					{t('ui.external_label')}
-				</span>
-			)}
+
+			<div class="flex items-center gap-1.5">
+				{engine && (
+					<span class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 px-2 py-0.5 rounded bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/70 dark:border-zinc-700/70 font-medium">
+						{engine}
+					</span>
+				)}
+				{isExternal && (
+					<span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-800/60">
+						{t('ui.external_label') || 'External'}
+					</span>
+				)}
+			</div>
 		</div>
-		
-		<h3 class="text-base md:text-lg font-bold text-zinc-900 dark:text-zinc-50 mb-1.5 font-outfit group-hover:text-zinc-900 dark:group-hover:text-zinc-50 transition-colors">
-			{title}
+
+		<h3 class="text-base font-bold font-outfit text-zinc-900 dark:text-zinc-100 mb-1.5 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors flex items-center justify-between">
+			<span>{title}</span>
+			{isExternal && (
+				<ArrowUpRight size={14} className="text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+			)}
 		</h3>
-		
-		<p class="text-zinc-600 dark:text-zinc-400 text-sm leading-relaxed mb-4 group-hover:text-zinc-700 dark:group-hover:text-zinc-300 transition-colors">
+
+		<p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
 			{description}
 		</p>
-		
-		<div class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition-colors">
-			{t('nav.tools')}
-			<ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
-		</div>
+	</div>
+
+	<div class="mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
+		<span class="uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">{category || 'utility'}</span>
+		<span class="text-zinc-600 dark:text-zinc-400 font-sans font-medium group-hover:text-zinc-900 dark:group-hover:text-zinc-200 transition-colors flex items-center gap-1">
+			{t('tool.action_open') || 'Open Tool'}
+			<span class="transition-transform group-hover:translate-x-0.5">&rarr;</span>
+		</span>
 	</div>
 </a>

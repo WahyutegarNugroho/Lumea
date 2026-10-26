@@ -17,7 +17,12 @@ declare global {
   }
 }
 
-export function InstallPwaButton() {
+interface InstallPwaButtonProps {
+  className?: string;
+  variant?: 'compact' | 'default';
+}
+
+export function InstallPwaButton({ className, variant = 'compact' }: InstallPwaButtonProps) {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstallable, setIsInstallable] = useState(false);
   const promptReceivedRef = useRef(false);
@@ -72,13 +77,26 @@ export function InstallPwaButton() {
 
   if (!isInstallable) return null;
 
+  if (variant === 'compact') {
+    return (
+      <button
+        onClick={handleInstallClick}
+        className={className || "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 border border-zinc-200/80 dark:border-zinc-700/80 font-medium text-xs transition-colors cursor-pointer"}
+        title="Install Lumea App"
+      >
+        <Download size={13} />
+        <span>Install App</span>
+      </button>
+    );
+  }
+
   return (
     <button
       onClick={handleInstallClick}
-      className="inline-flex items-center gap-3 px-8 py-4 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-2xl font-bold transition-all hover:bg-zinc-800 dark:hover:bg-white hover:-translate-y-1 hover:shadow-xl hover:shadow-zinc-500/10 border border-zinc-800 dark:border-zinc-200"
+      className={className || "inline-flex items-center gap-2 px-4 py-2 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-medium text-xs transition-all hover:bg-zinc-800 dark:hover:bg-white cursor-pointer"}
       title="Install Lumea App"
     >
-      <Download size={20} />
+      <Download size={14} />
       <span>Install App</span>
     </button>
   );

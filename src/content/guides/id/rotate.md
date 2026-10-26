@@ -1,23 +1,33 @@
 ---
-title: "Cara Memutar Halaman PDF Secara Permanen"
-description: "Perbaiki halaman PDF yang terbalik atau miring dengan memutarnya 90 derajat searah atau berlawanan arah jarum jam."
+title: "Cara Memutar Halaman PDF Secara Permanen (100% Privat)"
+description: "Putar seluruh dokumen atau perbaiki halaman tertentu yang miring/terbalik secara permanen langsung di browser Anda."
 category: "pdf"
 toolId: "rotate"
 ---
 
-Pernahkah Anda membuka PDF hanya untuk menemukan bahwa beberapa halaman diputar secara tidak benar? Alat Putar Lumea memungkinkan Anda memperbaikinya secara permanen.
+Seringkali berkas PDF hasil scan atau lampiran dokumen memiliki halaman yang miring ke samping (landscape) atau bahkan terbalik. Lumea Putar PDF memungkinkan Anda memutar dokumen secara permanen—baik seluruh lembar sekaligus maupun hanya halaman tertentu saja—langsung di browser tanpa risiko privasi.
 
-### Cara Menggunakan
+### Fitur Utama Rotasi PDF
 
-1. **Unggah PDF Anda**: Pilih file yang ingin Anda perbaiki.
-2. **Pilih rotasi**: Klik "90° Kiri" atau "90° Kanan" untuk memutar semua halaman dalam dokumen.
-3. **Pratinjau**: Alat memproses rotasi dan memperbarui dokumen.
-4. **Unduh**: Klik "Simpan & Unduh PDF" untuk mendapatkan file yang telah diperbaiki.
+1. **Rotasi per Lembar Halaman (Per-Page Rotation):**
+   Tidak perlu memutar seluruh berkas jika hanya 1 atau 2 lembar yang miring. Cukup klik tombol putar kiri (↺) atau kanan (↻) pada kartu halaman yang bersangkutan.
+2. **Rotasi Massal & Filter Cepat:**
+   - **Putar Semua:** Putar seluruh dokumen 90° searah atau berlawanan arah jarum jam.
+   - **Khusus Landscape / Portrait:** Sekali klik untuk menyeleksi semua halaman mendatar (*landscape*) atau tegak (*portrait*) agar orientasi dokumen seragam.
+   - **Reset Rotasi:** Mengembalikan semua halaman ke posisi awal dokumen asli dalam 1 klik.
+3. **Pratinjau Resolusi Tinggi (Quick Look):**
+   Klik ikon perbesar pada kartu thumbnail untuk membaca teks dan diagram dalam ukuran penuh sebelum menyimpan.
 
-### Perbaikan Permanen
+### Panduan Langkah demi Langkah
 
-Rotasi diterapkan langsung ke metadata halaman internal PDF. Ini berarti orientasi tetap terkunci tidak peduli pembaca PDF atau perangkat apa yang Anda gunakan untuk membuka file.
+1. **Unggah Berkas PDF**: Seret dan lepas berkas PDF ke area unggah atau pilih dari komputer Anda.
+2. **Periksa Orientasi Lembar**: Setiap halaman ditampilkan dalam grid thumbnail visual nyata sehingga Anda dapat melihat langsung halaman mana yang miring atau terbalik. Lencana sudut (seperti `+90°`, `180°`) akan muncul otomatis saat halaman diputar.
+3. **Sesuaikan Rotasi**:
+   - Putar halaman individu dengan tombol panah melingkar di bawah masing-masing kartu.
+   - Atau gunakan tombol di toolbar atas untuk memutar semua halaman atau halaman terpilih sekaligus.
+4. **Beri Nama File**: Tentukan nama berkas hasil unduhan pada kolom nama file.
+5. **Simpan & Unduh**: Klik **Simpan & Unduh PDF**. Rotasi akan dikunci secara permanen ke dalam metadata PDF tanpa kompresi atau penurunan kualitas teks.
 
-### Privasi Utama
+### Detail Teknis & Privasi
 
-Dokumen Anda diproses sepenuhnya di dalam peramban Anda. File tidak pernah meninggalkan komputer Anda, memastikan privasi lengkap.
+Manipulasi orientasi dilakukan menggunakan pustaka standar industri `pdf-lib` dan `pdfjs-dist` langsung di memori perangkat Anda. Berkas Anda tidak pernah diunggah ke server cloud mana pun.

@@ -5,23 +5,40 @@ category: "pdf"
 toolId: "watermark"
 ---
 
-Menambahkan tanda air ke PDF Anda adalah cara yang efektif untuk melindungi kekayaan intelektual Anda, menandai dokumen sebagai rahasia, atau menambahkan merek.
+Menambahkan tanda air (watermark) ke dokumen PDF adalah cara paling efektif untuk melindungi hak cipta intelektual, menandai kerahasiaan berkas, atau menambahkan identitas merek (branding) resmi secara profesional.
 
-### Opsi Kustomisasi
+### Fitur & Opsi Kustomisasi Lengkap
 
-1. **Teks Kustom**: Masukkan teks apa pun yang Anda inginkan sebagai tanda air, seperti "Rahasia", "Draf", atau nama perusahaan Anda.
-2. **Ukuran Font**: Sesuaikan ukuran teks tanda air agar sesuai dengan dokumen Anda.
-3. **Opacity**: Kontrol tingkat transparansi agar tanda air tidak mengaburkan konten.
-4. **Rotasi**: Pilih antara penempatan horizontal, vertikal, atau diagonal.
-5. **Warna**: Pilih warna yang sesuai dengan merek atau persyaratan keamanan Anda.
+1. **Tipe Tanda Air (Teks atau Gambar/Logo)**:
+   - **Teks**: Ketik teks kustom secara bebas atau gunakan preset kilat (*CONFIDENTIAL*, *DRAFT*, *RAHASIA*, *COPY*, *ORIGINAL*, *SAMPLE*).
+   - **Gambar / Logo**: Unggah file logo institusi atau stempel dalam format PNG (dengan transparansi), JPG, atau WebP, serta atur ukuran skalanya dengan mudah.
+2. **Preset Posisi 9-Titik & Presisi Koordinat**:
+   - Pilih penempatan instan lewat matriks 9-titik (Pojok Kiri/Tengah/Kanan Atas, Tengah Dokumen, hingga Bawah).
+   - Gunakan slider Posisi X & Y (%) untuk penyesuaian letak secara detail dan presisi.
+3. **Mode Pola Berulang (Tiled / Mosaik)**:
+   - Lindungi seluruh area dokumen dengan pola tanda air berulang geometris bersilangan yang rapi dan elegan, lengkap dengan kontrol kerapatan jarak antar pola (*tile spacing*).
+4. **Pilihan Font & Tipografi**:
+   - Pilih jenis huruf standar industri (*Helvetica*, *Times Roman*, *Courier*).
+   - Aktifkan opsi huruf tebal (*Bold*) untuk meningkatkan ketegasan teks.
+5. **Urutan Lapisan (Layer Order)**:
+   - **Di Atas Konten (Overlay)**: Tanda air berada di lapisan terdepan menutupi teks dokumen.
+   - **Di Belakang Konten (Underlay)**: Tanda air ditempatkan di latar belakang menyerupai kertas dokumen resmi instansi.
+6. **Pilihan Target Halaman**:
+   - **Semua Halaman**: Terapkan tanda air ke seluruh halaman PDF.
+   - **Halaman Pertama Saja**: Khusus halaman pembuka atau sampul.
+   - **Semua Kecuali Pertama**: Membiarkan sampul tetap bersih dan menandai isi dokumen.
+   - **Halaman Kustom**: Tentukan halaman tertentu dengan format nomor dan rentang (contoh: `1, 3, 5-8`).
+7. **Pratinjau Multi-Halaman Interaktif**:
+   - Navigasikan pratinjau halaman dengan tombol panah (◀ / ▶) untuk memeriksa keselarasan posisi tanda air di setiap halaman PDF sebelum diekspor.
 
-### Cara Menerapkan
+### Cara Menggunakan
 
-1. Unggah file PDF Anda.
-2. Masukkan teks tanda air Anda dan sesuaikan pengaturan.
-3. Klik "Terapkan Tanda Air & Unduh".
-4. Peramban Anda akan mengunduh PDF yang telah diberi tanda air secara instan.
+1. **Unggah Dokumen PDF**: Seret dan lepas berkas PDF Anda ke kotak unggah.
+2. **Pilih Tipe & Konten**: Tentukan tanda air teks atau unggah logo gambar Anda.
+3. **Sesuaikan Tampilan**: Atur ukuran, transparansi (*opacity*), rotasi sudut, tata letak, font, dan lapisan.
+4. **Tentukan Target Halaman**: Pilih halaman mana saja yang ingin diberikan tanda air.
+5. **Terapkan & Unduh**: Klik tombol **"Terapkan Tanda Air & Unduh"**. Dokumen hasil akan diproses dan langsung terunduh ke perangkat Anda.
 
-### Jaminan Privasi
+### Jaminan Privasi & Keamanan Klien 100%
 
-Semua pemberian tanda air terjadi secara lokal di peramban Anda. Dokumen asli dan yang telah diberi tanda air tidak pernah meninggalkan perangkat Anda.
+Seluruh proses rendering dan modifikasi PDF berjalan 100% secara lokal di dalam peramban web (*client-side*) menggunakan teknologi WebAssembly dan Canvas berkecepatan tinggi. Berkas dokumen asli maupun dokumen yang telah diproses tidak pernah dikirim ke server mana pun, menjamin kerahasiaan berkas sensitif Anda tetap terjaga sepenuhnya.

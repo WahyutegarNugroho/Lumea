@@ -45,11 +45,13 @@ function hexToHsl(hex: string) {
 
 function ColorPicker({ lang = 'en' }: Props) {
   const t = useTranslations(lang);
-  const [color, setColor] = useState('#6366f1');
-  const [history, setHistory] = useState<string[]>([]);
+  const [color, setColor] = useState('#10b981'); // Brand emerald accent (R-29)
+  const [history, setHistory] = useState<string[]>(['#10b981']);
 
   const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text).catch(() => toast('Failed to copy to clipboard'));
+    navigator.clipboard.writeText(text)
+      .then(() => toast.success(`${text} copied`))
+      .catch(() => toast('Failed to copy to clipboard'));
   };
 
   const addToHistory = (newColor: string) => {
@@ -64,9 +66,9 @@ function ColorPicker({ lang = 'en' }: Props) {
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 shadow-sm flex flex-col items-center justify-center space-y-8">
+        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-8 shadow-sm flex flex-col items-center justify-center space-y-8">
           <div 
-            className="w-48 h-48 rounded-full shadow-2xl border-8 border-white group relative cursor-pointer"
+            className="w-44 h-44 rounded-full border-4 border-zinc-200 dark:border-zinc-700 shadow-sm relative cursor-pointer focus-within:ring-2 focus-within:ring-zinc-900 dark:focus-within:ring-zinc-100"
             style={{ backgroundColor: color }}
           >
              <input 
@@ -82,27 +84,28 @@ function ColorPicker({ lang = 'en' }: Props) {
           </div>
           
           <div className="w-full max-w-sm space-y-4">
-            <div className="flex items-center justify-between p-4 bg-zinc-50 dark:bg-zinc-950 rounded-2xl border border-zinc-200 dark:border-zinc-800">
+            <div className="flex items-center justify-between p-3.5 bg-zinc-50 dark:bg-zinc-950 rounded-lg border border-zinc-200 dark:border-zinc-800">
                <span className="font-mono font-bold text-lg text-zinc-900 dark:text-zinc-50 uppercase">{color}</span>
                 <button 
+                 type="button"
                  onClick={() => copyToClipboard(color)}
-                 className="p-2 hover:bg-zinc-200 rounded-lg transition-colors text-zinc-500 dark:text-zinc-400"
+                 className="p-2 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded-md transition-colors text-zinc-600 dark:text-zinc-400 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
                  aria-label={t('ui.copy')}
                 >
-                  <Copy size={20} />
+                  <Copy size={18} />
                 </button>
             </div>
             
             <div className="grid grid-cols-2 gap-3">
-               <div className="p-4 bg-zinc-50 dark:bg-zinc-950 rounded-2xl border border-zinc-200 dark:border-zinc-800 text-center">
-                  <span className="text-[10px] font-black uppercase text-zinc-500 dark:text-zinc-400 block mb-1">RGB</span>
-                  <span className="font-mono font-bold text-sm text-zinc-700 dark:text-zinc-300">
+               <div className="p-3.5 bg-zinc-50 dark:bg-zinc-950 rounded-lg border border-zinc-200 dark:border-zinc-800 text-center">
+                  <span className="text-[10px] font-bold uppercase text-zinc-500 dark:text-zinc-400 block mb-1">RGB</span>
+                  <span className="font-mono font-bold text-xs text-zinc-800 dark:text-zinc-200 tabular-nums">
                     {`rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`}
                   </span>
                </div>
-               <div className="p-4 bg-zinc-50 dark:bg-zinc-950 rounded-2xl border border-zinc-200 dark:border-zinc-800 text-center">
-                  <span className="text-[10px] font-black uppercase text-zinc-500 dark:text-zinc-400 block mb-1">HSL</span>
-                   <span className="font-mono font-bold text-sm text-zinc-700 dark:text-zinc-300">
+               <div className="p-3.5 bg-zinc-50 dark:bg-zinc-950 rounded-lg border border-zinc-200 dark:border-zinc-800 text-center">
+                  <span className="text-[10px] font-bold uppercase text-zinc-500 dark:text-zinc-400 block mb-1">HSL</span>
+                   <span className="font-mono font-bold text-xs text-zinc-800 dark:text-zinc-200 tabular-nums">
                     {`hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`}
                   </span>
                </div>
@@ -110,29 +113,31 @@ function ColorPicker({ lang = 'en' }: Props) {
           </div>
         </div>
 
-        <div className="bg-zinc-900 rounded-2xl p-8 text-white space-y-8">
-           <div className="space-y-2">
-              <h3 className="text-xl font-bold font-outfit">{t('ui.color_history')}</h3>
-              <p className="text-zinc-500 dark:text-zinc-400 text-sm">{t('ui.recent_picked_colors')}</p>
+        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-8 shadow-sm space-y-6">
+           <div className="space-y-1">
+              <h3 className="text-lg font-bold font-outfit text-zinc-900 dark:text-zinc-50">{t('ui.color_history')}</h3>
+              <p className="text-zinc-500 dark:text-zinc-400 text-xs">{t('ui.recent_picked_colors')}</p>
            </div>
            
-           <div className="grid grid-cols-5 gap-3">
+           <div className="grid grid-cols-5 gap-3" role="group" aria-label={t('ui.color_history')}>
               {history.map((h, i) => (
                 <button
+                  type="button"
                   key={i}
                   onClick={() => setColor(h)}
-                  className="w-full aspect-square rounded-xl border-2 border-white/10 hover:scale-110 transition-transform shadow-lg"
+                  className="w-full aspect-square rounded-lg border border-zinc-300 dark:border-zinc-700 transition-transform hover:scale-105 cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
                   style={{ backgroundColor: h }}
-                  aria-label={h}
+                  aria-label={`Select color ${h}`}
+                  title={h}
                 />
               ))}
               {Array.from({ length: Math.max(0, 10 - history.length) }).map((_, i) => (
-                <div key={i} className="w-full aspect-square rounded-xl bg-white dark:bg-zinc-900/5 border border-white/5 border-dashed" />
+                <div key={i} className="w-full aspect-square rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 border-dashed" />
               ))}
            </div>
 
-           <div className="pt-8 border-t border-white/10">
-              <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed italic">
+           <div className="pt-6 border-t border-zinc-100 dark:border-zinc-800">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed italic">
                 {t('ui.color_picker_tip')}
               </p>
            </div>

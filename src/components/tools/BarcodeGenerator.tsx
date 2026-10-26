@@ -32,12 +32,11 @@ function BarcodeGenerator({ lang = 'en' }: Props) {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    // Clear canvas before each attempt
     const ctx = canvas.getContext('2d');
     if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     if (!content.trim()) {
-      setError(t('ui.barcode_content_empty'));
+      setError(t('ui.barcode_content_empty') || 'Content cannot be empty');
       return;
     }
 
@@ -55,7 +54,7 @@ function BarcodeGenerator({ lang = 'en' }: Props) {
       });
       setError(null);
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : t('ui.barcode_data_invalid');
+      const msg = e instanceof Error ? e.message : (t('ui.barcode_data_invalid') || 'Invalid barcode data');
       setError(msg.split(':').pop()?.trim() || msg);
     }
   }, [content, type, t]);
@@ -81,46 +80,46 @@ function BarcodeGenerator({ lang = 'en' }: Props) {
   const selectedTypeInfo = BARCODE_TYPES.find(t => t.id === type);
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
         {/* Input Area */}
         <div className="space-y-6 flex flex-col justify-center">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 shadow-sm space-y-8">
-            <div className="flex items-center gap-5">
-               <div className="w-14 h-14 bg-zinc-900 text-white rounded-xl flex items-center justify-center shadow-xl shadow-zinc-200">
-                  <Barcode size={28} />
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 shadow-xs space-y-6">
+            <div className="flex items-center gap-4">
+               <div className="w-12 h-12 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg flex items-center justify-center shrink-0">
+                  <Barcode size={24} />
                </div>
                <div>
-                   <h4 className="font-bold text-zinc-900 dark:text-zinc-50 text-xl tracking-tight">{t('ui.barcode_engine')}</h4>
-                   <p className="text-xs text-zinc-500 dark:text-zinc-400 font-black uppercase tracking-widest mt-1">{t('ui.smart_validation')}</p>
-                </div>
+                  <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-lg tracking-tight">{t('ui.barcode_engine')}</h4>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 font-bold uppercase tracking-wider mt-0.5">{t('ui.smart_validation')}</p>
+               </div>
             </div>
 
-            <div className="space-y-6">
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5">
                   <Settings2 size={14} className="text-zinc-500 dark:text-zinc-400" />
-                  <label htmlFor="barcode-type" className="text-[10px] font-black text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">{t('ui.barcode_type')}</label>
+                  <label htmlFor="barcode-type" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider">{t('ui.barcode_type')}</label>
                 </div>
                 <select 
                   id="barcode-type"
                   value={type}
                   onChange={(e) => setType(e.target.value)}
-                  className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl px-5 py-4 font-bold text-zinc-900 dark:text-zinc-50 outline-none focus:ring-2 focus:ring-zinc-900 transition-all cursor-pointer"
+                  className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-2.5 font-bold text-zinc-900 dark:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer"
                 >
                   {BARCODE_TYPES.map(t => (
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
                 </select>
-                <p className="text-[10px] text-zinc-500 dark:text-zinc-400 italic px-1 flex items-center gap-2">
-                  <Info size={12} /> {selectedTypeInfo?.desc}
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5 pt-0.5">
+                  <Info size={12} className="shrink-0" /> {selectedTypeInfo?.desc}
                 </p>
               </div>
 
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5">
                   <Zap size={14} className="text-zinc-500 dark:text-zinc-400" />
-                  <label htmlFor="barcode-content" className="text-[10px] font-black text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">{t('ui.barcode_content')}</label>
+                  <label htmlFor="barcode-content" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider">{t('ui.barcode_content')}</label>
                 </div>
                 <input 
                   id="barcode-content"
@@ -128,46 +127,49 @@ function BarcodeGenerator({ lang = 'en' }: Props) {
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder={t('ui.barcode_placeholder')}
-                  className={`w-full bg-zinc-50 dark:bg-zinc-950 border rounded-2xl px-5 py-4 font-bold text-zinc-900 dark:text-zinc-50 outline-none transition-all ${
-                    error ? 'border-rose-500 focus:ring-rose-500 ring-1 ring-rose-500/20' : 'border-zinc-200 dark:border-zinc-800 focus:ring-zinc-900'
+                  className={`w-full bg-zinc-50 dark:bg-zinc-950 border rounded-lg px-4 py-2.5 font-mono font-bold text-zinc-900 dark:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 ${
+                    error 
+                      ? 'border-rose-500 focus-visible:ring-rose-500' 
+                      : 'border-zinc-200 dark:border-zinc-800 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100'
                   }`}
                 />
                 
                 {error ? (
-                  <div className="flex items-center gap-2 text-rose-500 bg-zinc-50 dark:bg-zinc-900/5 p-3 rounded-xl border border-rose-500/20 animate-in slide-in-from-top-2">
+                  <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 p-2.5 rounded-lg border border-rose-200 dark:border-rose-900/50">
                     <AlertCircle size={16} className="shrink-0" />
-                    <p className="text-[11px] font-bold tracking-tight">{error}</p>
+                    <p className="text-xs font-medium">{error}</p>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-900/5 p-3 rounded-xl border border-emerald-500/20">
+                  <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 p-2.5 rounded-lg border border-emerald-200 dark:border-emerald-900/50">
                     <CheckCircle2 size={16} className="shrink-0" />
-                    <p className="text-[11px] font-bold tracking-tight">{t('ui.format_correct')}</p>
+                    <p className="text-xs font-medium">{t('ui.format_correct')}</p>
                   </div>
                 )}
               </div>
             </div>
 
             <button 
+              type="button"
               onClick={downloadBarcode}
               disabled={!!error}
-              className={`w-full py-5 rounded-2xl font-black flex items-center justify-center gap-3 transition-all shadow-2xl ${
+              className={`w-full py-3.5 px-6 rounded-lg font-bold flex items-center justify-center gap-2 transition-all shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 ${
                 error 
-                ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-300 cursor-not-allowed shadow-none' 
-                : 'bg-zinc-900 text-white hover:bg-zinc-800 shadow-zinc-200 hover:scale-[1.02] active:scale-95'
+                  ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-600 cursor-not-allowed shadow-none' 
+                  : 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-white'
               }`}
             >
-              <Download size={22} className={error ? 'text-zinc-200' : 'text-blue-400'} />
+              <Download size={18} />
               {t('ui.download_png')}
             </button>
           </div>
 
-          <div className="bg-emerald-50/50 border border-emerald-100/50 rounded-2xl p-6 flex gap-5 items-start">
-            <div className="w-12 h-12 bg-zinc-100 dark:bg-zinc-900/40 text-zinc-600 dark:text-zinc-400 rounded-2xl flex items-center justify-center shrink-0 shadow-sm">
-              <ShieldCheck size={24} />
+          <div className="bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/40 rounded-xl p-5 flex gap-4 items-start">
+            <div className="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded-lg flex items-center justify-center shrink-0 border border-emerald-200 dark:border-emerald-800/40">
+              <ShieldCheck size={20} />
             </div>
             <div className="space-y-1">
-              <h4 className="font-bold text-emerald-900 text-sm">{t('ui.on_device_generation')}</h4>
-              <p className="text-emerald-700/70 text-xs leading-relaxed">
+              <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">{t('ui.on_device_generation')}</h4>
+              <p className="text-zinc-600 dark:text-zinc-400 text-xs leading-relaxed">
                 {t('ui.barcode_privacy_desc')}
               </p>
             </div>
@@ -176,47 +178,43 @@ function BarcodeGenerator({ lang = 'en' }: Props) {
 
         {/* Preview Area */}
         <div className="space-y-6">
-          <div className="bg-zinc-950 rounded-2xl border border-zinc-800 shadow-2xl overflow-hidden min-h-[500px] flex flex-col group relative">
-             <div className="flex items-center justify-between p-8 border-b border-zinc-900 bg-zinc-950/50 backdrop-blur-xl rounded-t-[2rem]">
-                <div className="flex items-center gap-3">
-                   <div className="w-10 h-10 bg-zinc-900 rounded-2xl flex items-center justify-center border border-zinc-800">
-                      <Barcode size={20} className="text-zinc-500 dark:text-zinc-400" />
+          <div className="bg-zinc-950 rounded-xl border border-zinc-800 shadow-xs overflow-hidden min-h-[460px] flex flex-col group relative">
+             <div className="flex items-center justify-between p-5 border-b border-zinc-800 bg-zinc-900/50">
+                <div className="flex items-center gap-2.5">
+                   <div className="w-8 h-8 bg-zinc-800 rounded-lg flex items-center justify-center border border-zinc-700">
+                      <Barcode size={16} className="text-zinc-400" />
                    </div>
-                   <h4 className="text-white font-bold font-outfit text-lg">{t('ui.realtime_preview')}</h4>
+                   <h4 className="text-white font-bold font-outfit text-base">{t('ui.realtime_preview')}</h4>
                 </div>
              </div>
 
-             <div className="flex-1 p-12 flex flex-col items-center justify-center relative overflow-hidden bg-zinc-900/30">
-                <div className="absolute top-0 right-0 w-8 h-8 bg-gradient-to-bl from-zinc-950 to-transparent pointer-events-none z-10 rounded-tr-[2rem]"></div>
-                
-                <div className={`bg-white dark:bg-zinc-900 p-12 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.5)] transform transition-all duration-700 relative z-10 border border-white/10 ${
-                  error ? 'opacity-20 scale-95 grayscale blur-[2px]' : 'group-hover:scale-110'
+             <div className="flex-1 p-8 flex flex-col items-center justify-center relative overflow-hidden bg-zinc-900/30">
+                <div className={`bg-white p-8 rounded-xl shadow-md transition-opacity duration-300 relative z-10 ${
+                  error ? 'opacity-20' : 'opacity-100'
                 }`}>
                    <canvas ref={canvasRef} className="max-w-full h-auto"></canvas>
                 </div>
                 
                 {error && (
-                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center space-y-4 p-12 text-center animate-in fade-in duration-500">
-                     <div className="w-20 h-20 bg-zinc-50 dark:bg-zinc-900/20 text-rose-500 rounded-2xl flex items-center justify-center border border-rose-500/20 shadow-2xl">
-                        <AlertCircle size={40} />
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center space-y-3 p-8 text-center bg-zinc-950/80 backdrop-blur-xs">
+                     <div className="w-14 h-14 bg-rose-950/40 text-rose-400 rounded-xl flex items-center justify-center border border-rose-900/50">
+                        <AlertCircle size={28} />
                      </div>
                      <div className="space-y-1">
-                        <p className="text-white font-bold text-lg">{t('ui.invalid_input')}</p>
-                         <p className="text-zinc-500 dark:text-zinc-400 text-xs max-w-[200px]">{t('ui.barcode_preview_error')}</p>
+                        <p className="text-white font-bold text-base">{t('ui.invalid_input')}</p>
+                        <p className="text-zinc-400 text-xs max-w-[220px]">{t('ui.barcode_preview_error')}</p>
                      </div>
                   </div>
                 )}
 
                 {!error && (
-                  <div className="mt-12 text-center relative z-10">
-                    <div className="px-4 py-2 bg-zinc-900/50 backdrop-blur-md rounded-full border border-zinc-800 flex items-center gap-2">
-                        <div className="w-2 h-2 bg-zinc-50 dark:bg-zinc-900/30 rounded-full animate-pulse"></div>
-                        <p className="text-[10px] font-black text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">{t('ui.engine_active')}</p>
+                  <div className="mt-8 text-center relative z-10">
+                    <div className="px-3.5 py-1.5 bg-zinc-900/80 rounded-full border border-zinc-800 flex items-center gap-2">
+                        <span className="w-2 h-2 bg-emerald-400 rounded-full"></span>
+                        <p className="text-xs font-mono text-zinc-400 uppercase tracking-wider">{t('ui.engine_active')}</p>
                     </div>
                   </div>
                 )}
-
-                <Barcode className="absolute -bottom-10 -left-10 w-64 h-64 text-white/5 -rotate-12 group-hover:rotate-0 transition-all duration-1000 pointer-events-none" />
              </div>
           </div>
         </div>

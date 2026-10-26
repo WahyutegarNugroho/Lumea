@@ -1,24 +1,30 @@
 ---
 title: "Cómo Organizar Páginas PDF en Línea"
-description: "Reorganice, reordene o elimine páginas de su documento PDF con una sencilla interfaz de arrastrar y soltar."
+description: "Reordene, inserte páginas en blanco, combine páginas de otros PDF, rote y elimine páginas de forma segura en su navegador."
 category: "pdf"
 toolId: "organize"
 ---
 
-Gestionar la estructura de un documento PDF es una necesidad frecuente, ya sea que esté compilando un informe, eliminando páginas irrelevantes o reordenando secciones.
-
-### Gestión Visual de Páginas
-
-La herramienta Organizar de Lumea proporciona una interfaz visual que muestra miniaturas de alta calidad de cada página de su documento. Puede ver fácilmente toda la estructura del documento de un vistazo.
+Organizar la estructura de sus documentos PDF es rápido y flexible directamente desde el navegador. Reordene páginas, elimine hojas no deseadas o inserte páginas en blanco y documentos nuevos sin instalar programas adicionales.
 
 ### Cómo Usar la Herramienta Organizar
 
-1. **Sube tu PDF**: Arrastre y suelte su archivo PDF en el área de la herramienta.
-2. **Ver miniaturas**: Cada página se muestra como una imagen de vista previa.
-3. **Arrastrar para reordenar**: Simplemente arrastre cualquier miniatura de página a una nueva posición para cambiar el orden.
-4. **Eliminar páginas no deseadas**: Haga clic en el botón de eliminar en cualquier miniatura de página para borrarla del documento.
-5. **Guardar**: Haga clic en "Guardar PDF Organizado" para descargar su documento reestructurado.
+1. **Suba su PDF**: Arrastre y suelte su archivo PDF en el área de trabajo o haga clic para seleccionarlo desde su dispositivo.
+2. **Reordene la Posición de las Páginas**:
+   - **Arrastrar y Soltar**: Arrastre libremente cualquier miniatura a su nueva posición.
+   - **Mover a Posición**: Haga clic en el icono de movimiento e ingrese el número de posición deseado (ideal para documentos largos).
+3. **Inserte Páginas en Blanco u Otro PDF**:
+   - Haga clic en **Añadir página en blanco** para insertar una hoja limpia estándar ISO A4.
+   - Haga clic en **Añadir archivo PDF** para incorporar páginas de otros archivos PDF.
+4. **Use Selección Múltiple y Acciones en Lote**:
+   - Seleccione varias páginas o use filtros rápidos como **Páginas impares** o **Páginas pares**.
+   - Rote 90° o elimine todas las páginas seleccionadas con un solo clic.
+5. **Inspeccione con Vista Previa (Quick Look)**:
+   - Haga clic en el icono de zoom para ver la página en alta resolución antes de guardar.
+6. **Deshacer o Rehacer en Cualquier Momento**:
+   - No se preocupe por errores accidentales. Presione `Ctrl + Z` para deshacer o `Ctrl + Y` para rehacer.
+7. **Guardar y Exportar**: Haga clic en **Guardar PDF Organizado** para descargar su documento final.
 
-### Privacidad y Seguridad
+### Privacidad y Seguridad 100% en el Navegador
 
-Como todas las herramientas de Lumea, la función Organizar funciona completamente en su navegador. Su PDF nunca sale de su computadora, garantizando que sus datos permanezcan privados y seguros en todo momento.
+Todo el procesamiento de miniaturas, rotaciones y compilación del documento se realiza localmente en la memoria de su navegador. Sus archivos nunca se suben ni se almacenan en servidores externos.

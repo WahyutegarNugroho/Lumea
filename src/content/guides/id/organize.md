@@ -1,24 +1,30 @@
 ---
-title: "Cara Mengatur Halaman PDF Online"
-description: "Atur ulang, urutkan kembali, atau hapus halaman dari dokumen PDF Anda dengan antarmuka drag-and-drop yang sederhana."
+title: "Panduan Mengatur Halaman PDF"
+description: "Susun ulang, sisipkan halaman kosong, gabungkan berkas PDF lain, dan putar halaman langsung di peramban Anda dengan aman."
 category: "pdf"
 toolId: "organize"
 ---
 
-Mengelola struktur dokumen PDF adalah kebutuhan yang sering muncul, baik saat Anda menyusun laporan, menghapus halaman yang tidak relevan, atau mengurutkan ulang bagian-bagiannya.
+Mengatur struktur dokumen PDF kini jauh lebih cepat dan fleksibel langsung dari browser. Anda dapat menyusun ulang urutan, menghapus halaman yang tidak diperlukan, hingga menyisipkan halaman kosong atau dokumen baru tanpa perlu menginstal aplikasi tambahan.
 
-### Manajemen Halaman Visual
+### Cara Menggunakan Alat Atur PDF
 
-Alat Atur Lumea menyediakan antarmuka visual yang menampilkan thumbnail berkualitas tinggi dari setiap halaman dalam dokumen Anda. Anda dapat dengan mudah melihat keseluruhan struktur dokumen sekilas.
+1. **Unggah Berkas PDF Utama**: Tarik dan lepas berkas PDF Anda ke area kerja atau klik untuk memilih file dari komputer.
+2. **Susun Ulang Posisi Halaman**: 
+   - **Tarik & Lepas (Drag & Drop)**: Seret kartu halaman ke urutan baru yang Anda inginkan.
+   - **Lompat Posisi (Move to Position)**: Klik ikon panah pindah pada kartu, lalu ketik nomor urutan halaman tujuan (sangat praktis untuk dokumen puluhan halaman).
+3. **Sisipkan Halaman Kosong atau PDF Lain**:
+   - Klik **Tambah Halaman Kosong** untuk menyisipkan lembar putih baru (standar A4).
+   - Klik **Tambah Berkas PDF** untuk menggabungkan halaman dari dokumen PDF lain ke dalam susunan kerja.
+4. **Gunakan Seleksi & Aksi Massal**:
+   - Centang checkbox pada beberapa halaman, atau gunakan tombol seleksi instan seperti **Halaman Ganjil** atau **Halaman Genap**.
+   - Putar (Rotasi 90°) atau Hapus semua halaman yang terpilih sekaligus dalam satu klik.
+5. **Periksa Detail dengan Pratinjau Cepat (Quick Look)**:
+   - Klik tombol perbesar pada kartu halaman untuk melihat pratinjau resolusi tinggi sebelum menyimpan.
+6. **Batal atau Ulangi Kapan Saja (Undo / Redo)**:
+   - Tidak perlu khawatir salah menghapus atau memindahkan halaman. Tekan `Ctrl + Z` untuk membatalkan tindakan atau `Ctrl + Y` untuk mengulangi.
+7. **Simpan Dokumen**: Klik tombol **Simpan PDF yang Diatur** untuk langsung mengunduh hasil akhir.
 
-### Cara Menggunakan Alat Atur
+### Jaminan Keamanan & Privasi 100% Lokal
 
-1. **Unggah PDF Anda**: Seret dan lepas file PDF Anda ke area alat.
-2. **Lihat thumbnail**: Setiap halaman ditampilkan sebagai gambar pratinjau.
-3. **Seret untuk mengurutkan ulang**: Cukup seret thumbnail halaman ke posisi baru untuk mengubah urutan.
-4. **Hapus halaman yang tidak diinginkan**: Klik tombol hapus pada thumbnail halaman mana pun untuk menghapusnya dari dokumen.
-5. **Simpan**: Klik "Simpan PDF yang Diatur" untuk mengunduh dokumen yang telah diatur ulang.
-
-### Privasi dan Keamanan
-
-Seperti semua alat Lumea, fitur Atur bekerja sepenuhnya di peramban Anda. PDF Anda tidak pernah meninggalkan komputer Anda, memastikan data Anda tetap privat dan aman setiap saat.
+Semua proses pratinjau thumbnail, perputaran, penyisipan, dan kompilasi PDF berlangsung seutuhnya di memori peramban lokal perangkat Anda. Dokumen rahasia Anda tidak pernah dikirimkan atau disimpan ke server mana pun di internet.

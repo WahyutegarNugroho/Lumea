@@ -16,3 +16,5 @@ const guides = defineCollection({
 export const collections = {
 	'guides': guides,
 };
+// Content collections cache reload trigger - updated rotate guide no-land-badge
+

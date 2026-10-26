@@ -1,6 +1,6 @@
 import { withErrorBoundary } from '../ui/withErrorBoundary';
 import toast from 'react-hot-toast';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Dropzone } from '../ui/Dropzone';
 import { Download, Eraser, ImageIcon, Loader2, Zap, ShieldCheck } from 'lucide-react';
 import { useTranslations } from '../../lib/i18n';
@@ -14,19 +14,40 @@ function BackgroundRemover({ lang = 'en' }: Props) {
   const t = useTranslations(lang);
   const { download } = useDownload();
   const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [smoothness, setSmoothness] = useState(1.0);
   const [sensitivity, setSensitivity] = useState(1.0);
-  const [expansion, setExpansion] = useState(-0.25); // Aggressive shrink for Zero-Halo result
+  const [expansion, setExpansion] = useState(-0.25);
   const [modelType, setModelType] = useState<0 | 1>(1);
   const [hdMode, setHdMode] = useState(true);
   
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  // Manage preview object URL to prevent memory leaks
+  useEffect(() => {
+    if (!file) {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [file]);
+
   const handleFiles = (files: File[]) => {
     setFile(files[0]);
+    setResultUrl(null);
+    setProgress(0);
+  };
+
+  const clearState = () => {
+    setFile(null);
     setResultUrl(null);
     setProgress(0);
   };
@@ -91,7 +112,6 @@ function BackgroundRemover({ lang = 'en' }: Props) {
         ctx.globalCompositeOperation = 'copy';
         
         if (hdMode) {
-          // Refined Pro Pipeline: Balanced Smoothing + High Contrast
           const smoothBlur = (smoothness * scaleFactor) / 2.5;
           const brightnessVal = 100 + (expansion * 130);
           ctx.filter = `blur(${smoothBlur}px) brightness(${brightnessVal}%) contrast(2500%)`;
@@ -130,113 +150,128 @@ function BackgroundRemover({ lang = 'en' }: Props) {
 
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
         {/* Preview Area */}
-        <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-8 flex items-center justify-center relative overflow-hidden border border-zinc-200 dark:border-zinc-800 shadow-inner min-h-[500px]">
+        <div className="bg-zinc-100 dark:bg-zinc-800/80 rounded-xl p-6 lg:p-8 flex items-center justify-center relative overflow-hidden border border-zinc-200 dark:border-zinc-800 shadow-inner min-h-[420px] lg:min-h-[500px]">
           {!resultUrl ? (
-            <div className="relative group">
-              <img src={URL.createObjectURL(file)} className="max-h-[500px] w-auto rounded-xl shadow-md transition-transform duration-500 group-hover:scale-[1.02]" alt="Original" />
-              <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl pointer-events-none"></div>
+            <div className="relative">
+              {previewUrl && (
+                <img src={previewUrl} className="max-h-[480px] w-auto rounded-lg shadow-sm" alt="Original preview" />
+              )}
             </div>
           ) : (
-            <div className="relative group">
-               {/* Premium transparency grid */}
-              <div className="absolute inset-0 rounded-xl overflow-hidden bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-30 bg-zinc-300"></div>
-              <img src={resultUrl} className="relative z-10 max-h-[500px] w-auto rounded-xl transition-transform duration-500 group-hover:scale-[1.02]" alt="Result" />
+            <div className="relative">
+              <div className="absolute inset-0 rounded-lg overflow-hidden bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] dark:bg-[radial-gradient(#27272a_1px,transparent_1px)] [background-size:12px_12px] opacity-40"></div>
+              <img src={resultUrl} className="relative z-10 max-h-[480px] w-auto rounded-lg" alt="Background removed result" />
             </div>
           )}
         </div>
 
         {/* Controls Area */}
         <div className="space-y-6">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-8 shadow-sm space-y-8">
-            <div className="space-y-4">
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 lg:p-8 shadow-xs space-y-6">
+            <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xl font-bold text-zinc-900 dark:text-zinc-50 font-outfit flex items-center gap-2">
+                <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 font-outfit flex items-center gap-2">
                   <ImageIcon className="text-zinc-500 dark:text-zinc-400" size={20} />
                   {t('tool.background-remover.title')}
                 </h3>
-                <div className="flex items-center gap-2 bg-zinc-100 dark:bg-zinc-800 px-3 py-1.5 rounded-full border border-zinc-200 dark:border-zinc-800">
-                  <span className="text-[10px] font-black uppercase tracking-tighter text-zinc-500 dark:text-zinc-400">{t('ui.pro_engine')}</span>
+                <label className="flex items-center gap-2 bg-zinc-100 dark:bg-zinc-800 px-3 py-1.5 rounded-full border border-zinc-200 dark:border-zinc-700 cursor-pointer">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-300">{t('ui.pro_engine')}</span>
                   <input 
                     type="checkbox" 
                     checked={hdMode} 
                     onChange={(e) => setHdMode(e.target.checked)}
                     className="w-4 h-4 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
                   />
-                </div>
+                </label>
               </div>
-              <p className="text-zinc-500 dark:text-zinc-400 text-sm">
+              <p className="text-zinc-600 dark:text-zinc-400 text-sm leading-relaxed">
                 {t('ui.bg_remover_desc')}
               </p>
             </div>
 
             {!resultUrl && !isProcessing && (
-              <div className="space-y-6 pt-4 border-t border-zinc-100 dark:border-zinc-800">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
+              <div className="space-y-6 pt-4 border-t border-zinc-200 dark:border-zinc-800">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-2.5">
                     <div className="flex justify-between items-center">
-                      <label htmlFor="edge-smooth" className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
+                      <label htmlFor="edge-smooth" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 uppercase tracking-wider">
                         <Eraser size={14} /> {t('ui.edge_smooth')}
                       </label>
-                      <span className="text-xs font-mono font-bold bg-zinc-100 dark:bg-zinc-800 px-2 py-1 rounded">{smoothness}px</span>
+                      <span className="text-xs font-mono tabular-nums font-bold bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded border border-zinc-200 dark:border-zinc-700">{smoothness}px</span>
                     </div>
                     <input 
                       id="edge-smooth"
                       type="range" min="0" max="5" step="0.1" 
                       value={smoothness} 
                       onChange={(e) => setSmoothness(parseFloat(e.target.value))}
-                      className="w-full accent-zinc-900 dark:accent-zinc-100"
+                      className="w-full accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
                     />
                   </div>
 
-                  <div className="space-y-4">
+                  <div className="space-y-2.5">
                     <div className="flex justify-between items-center">
-                      <label htmlFor="shrink-grow" className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
+                      <label htmlFor="shrink-grow" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 uppercase tracking-wider">
                         {t('ui.shrink_grow')}
                       </label>
-                      <span className="text-xs font-mono font-bold bg-zinc-100 dark:bg-zinc-800 px-2 py-1 rounded">{expansion > 0 ? '+' : ''}{Math.round(expansion * 100)}%</span>
+                      <span className="text-xs font-mono tabular-nums font-bold bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded border border-zinc-200 dark:border-zinc-700">{expansion > 0 ? '+' : ''}{Math.round(expansion * 100)}%</span>
                     </div>
                     <input 
                       id="shrink-grow"
                       type="range" min="-1" max="1" step="0.05" 
                       value={expansion} 
                       onChange={(e) => setExpansion(parseFloat(e.target.value))}
-                      className="w-full accent-zinc-900 dark:accent-zinc-100"
+                      className="w-full accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-4">
-                  <label htmlFor="refinement" className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
-                    {t('ui.refinement')}
-                  </label>
+                <div className="space-y-2.5">
+                  <div className="flex justify-between items-center">
+                    <label htmlFor="refinement" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 uppercase tracking-wider">
+                      {t('ui.refinement')}
+                    </label>
+                    <span className="text-xs font-mono tabular-nums font-bold bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded border border-zinc-200 dark:border-zinc-700">{sensitivity.toFixed(1)}x</span>
+                  </div>
                   <input 
                     id="refinement"
                     type="range" min="0.1" max="2" step="0.1" 
                     value={sensitivity} 
                     onChange={(e) => setSensitivity(parseFloat(e.target.value))}
-                    className="w-full accent-zinc-900 dark:accent-zinc-100"
+                    className="w-full accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
                   />
                 </div>
 
-                <div className="space-y-4">
-                  <label className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
+                <div className="space-y-2.5">
+                  <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block uppercase tracking-wider">
                     {t('ui.ai_engine')}
-                  </label>
+                  </span>
                   <div className="grid grid-cols-2 gap-3">
                     <button 
+                      type="button"
                       onClick={() => setModelType(0)}
-                      className={`py-4 rounded-xl text-xs font-bold border-2 transition-all flex flex-col items-center gap-1 ${modelType === 0 ? 'border-zinc-900 bg-zinc-900 text-white shadow-md shadow-zinc-200' : 'border-zinc-100 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:border-zinc-200 dark:hover:border-zinc-700 dark:border-zinc-800'}`}
+                      aria-pressed={modelType === 0}
+                      className={`py-3 px-4 rounded-lg text-xs font-bold border transition-colors flex flex-col items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 ${
+                        modelType === 0 
+                          ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100' 
+                          : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700'
+                      }`}
                     >
-                      <Zap size={14} />
+                      <Zap size={16} />
                       {t('ui.fast_standard')}
                     </button>
                     <button 
+                      type="button"
                       onClick={() => setModelType(1)}
-                      className={`py-4 rounded-xl text-xs font-bold border-2 transition-all flex flex-col items-center gap-1 ${modelType === 1 ? 'border-zinc-900 bg-zinc-900 text-white shadow-md shadow-zinc-200' : 'border-zinc-100 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:border-zinc-200 dark:hover:border-zinc-700 dark:border-zinc-800'}`}
+                      aria-pressed={modelType === 1}
+                      className={`py-3 px-4 rounded-lg text-xs font-bold border transition-colors flex flex-col items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 ${
+                        modelType === 1 
+                          ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100' 
+                          : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700'
+                      }`}
                     >
-                      <ShieldCheck size={14} />
+                      <ShieldCheck size={16} />
                       {t('ui.pro_accuracy')}
                     </button>
                   </div>
@@ -244,31 +279,34 @@ function BackgroundRemover({ lang = 'en' }: Props) {
               </div>
             )}
 
-            <div className="pt-4 space-y-4">
+            <div className="pt-2 space-y-3">
               {!resultUrl ? (
                 <button 
+                  type="button"
                   onClick={removeBackground}
                   disabled={isProcessing}
-                  className="w-full py-4 bg-zinc-900 text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-zinc-800 transition-all shadow-md shadow-zinc-200 disabled:opacity-50"
+                  className="w-full py-3.5 px-6 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-zinc-800 dark:hover:bg-white transition-all shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 disabled:opacity-50"
                 >
-                  {isProcessing ? <Loader2 size={20} className="animate-spin" /> : <Eraser size={20} />}
+                  {isProcessing ? <Loader2 size={18} className="animate-spin" /> : <Eraser size={18} />}
                   {isProcessing ? t('ui.processing_ai') : t('tool.background-remover.title')}
                 </button>
               ) : (
-                <div className="grid grid-cols-1 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button 
+                    type="button"
                     onClick={() => {
                       if (!resultUrl) return;
                       download(resultUrl, `no-bg-${file.name.split('.')[0]}.png`);
                     }}
-                    className="w-full py-4 bg-zinc-900 text-white rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-zinc-800 transition-all shadow-md shadow-zinc-200"
+                    className="py-3.5 px-6 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-zinc-800 dark:hover:bg-white transition-all shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
                   >
-                    <Download size={20} />
+                    <Download size={18} />
                     {t('ui.download')} PNG
                   </button>
                   <button 
-                    onClick={() => { setFile(null); setResultUrl(null); setProgress(0); }}
-                    className="w-full py-4 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border border-zinc-200 dark:border-zinc-800 rounded-xl font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 dark:bg-zinc-950 transition-all text-sm"
+                    type="button"
+                    onClick={clearState}
+                    className="py-3.5 px-6 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-700 rounded-lg font-bold hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
                   >
                     {t('ui.clear')}
                   </button>
@@ -277,14 +315,14 @@ function BackgroundRemover({ lang = 'en' }: Props) {
             </div>
 
             {isProcessing && (
-              <div className="space-y-3">
-                <div className="flex justify-between text-[10px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">
+              <div className="space-y-2 pt-2">
+                <div className="flex justify-between text-xs font-mono tabular-nums font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">
                   <span>{t('ui.extracting')}</span>
                   <span>{progress}%</span>
                 </div>
-                <div className="w-full h-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
                   <div 
-                    className="h-full bg-zinc-900 transition-all duration-500 ease-out"
+                    className="h-full bg-zinc-900 dark:bg-zinc-100 transition-all duration-300 ease-out"
                     style={{ width: `${progress}%` }}
                   ></div>
                 </div>

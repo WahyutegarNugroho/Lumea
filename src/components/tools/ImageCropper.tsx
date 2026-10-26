@@ -245,38 +245,42 @@ function ImageCropper({ lang = 'en' }: Props) {
               </p>
             </div>
 
-            <div className="space-y-4">
-              <label className="text-xs font-black uppercase tracking-widest text-zinc-500 dark:text-zinc-400">{t('ui.aspect_ratio')}</label>
+            <div className="space-y-3">
+              <label className="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">{t('ui.aspect_ratio')}</label>
               <div className="grid grid-cols-2 gap-2">
                 {(['free', '1:1', '4:3', '16:9'] as AspectRatio[]).map((ratio) => (
                   <button
                     key={ratio}
+                    type="button"
                     onClick={() => setAspectRatio(ratio)}
-                    className={`py-3 px-4 rounded-xl text-sm font-bold border-2 transition-all ${
+                    aria-pressed={aspectRatio === ratio}
+                    className={`py-2.5 px-3 rounded-lg text-xs font-bold border transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 ${
                       aspectRatio === ratio 
-                        ? 'border-zinc-900 bg-zinc-900 text-white shadow-lg' 
-                        : 'border-zinc-100 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:border-zinc-200 dark:hover:border-zinc-700 dark:border-zinc-800'
+                        ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100' 
+                        : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700'
                     }`}
                   >
-                    {ratio === 'free' ? <><Maximize size={14} className="inline mr-2" />{t('ui.free')}</> : ratio.toUpperCase()}
+                    {ratio === 'free' ? <><Maximize size={14} />{t('ui.free')}</> : ratio.toUpperCase()}
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="pt-6 border-t border-zinc-100 dark:border-zinc-800 space-y-3">
+            <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-2.5">
               <button 
+                type="button"
                 onClick={handleDownload}
-                className="w-full py-4 bg-zinc-900 text-white rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-zinc-800 transition-all shadow-xl shadow-zinc-200"
+                className="w-full py-3.5 px-6 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-zinc-800 dark:hover:bg-white transition-all shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
               >
-                <Check size={20} />
+                <Check size={18} />
                 {t('ui.apply_download')}
               </button>
               <button 
+                type="button"
                 onClick={() => setFile(null)}
-                className="w-full py-4 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border border-zinc-200 dark:border-zinc-800 rounded-2xl font-bold hover:bg-zinc-50 dark:hover:bg-zinc-800 dark:bg-zinc-950 transition-all"
+                className="w-full py-3 px-6 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-700 rounded-lg font-bold hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors text-sm flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
               >
-                <RotateCcw size={18} className="inline mr-2" />
+                <RotateCcw size={16} />
                 {t('ui.change_file')}
               </button>
             </div>
