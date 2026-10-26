@@ -40,6 +40,7 @@
     "dompurify": "^3.4.5",
     "fflate": "^0.8.3",
     "framer-motion": "^12.38.0",
+    "html-to-image": "^1.11.13",
     "html2canvas": "^1.4.1",
     "imagetracerjs": "^1.2.6",
     "jspdf": "^4.2.1",
