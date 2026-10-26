@@ -2,7 +2,7 @@ import mammoth from 'mammoth';
 import DOMPurify from 'dompurify';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
-import { toJpeg } from 'html-to-image';
+import { toJpeg, toCanvas } from 'html-to-image';
 
 export type PageFormat = 'a4' | 'letter' | 'legal';
 export type PageOrientation = 'portrait' | 'landscape';
@@ -667,9 +667,10 @@ export async function renderDocxToPdfBlob(
 }
 
 /**
+/**
  * High-Fidelity Multi-Page PDF Exporter.
- * Converts each rendered docx page element (section.docx) into a clean, complete PDF page without splitting lines,
- * using exact physical dimensions (points & millimeters) extracted from Word section properties.
+ * Converts each rendered docx page element (section.docx) into clean, complete PDF pages without squishing,
+ * properly paginating multi-page sections (such as 2-column academic papers) across multiple physical pages.
  */
 export async function renderDocxPagesToPdfBlob(
   containerEl: HTMLElement,
@@ -678,11 +679,10 @@ export async function renderDocxPagesToPdfBlob(
 ): Promise<Blob> {
   const pageSections = Array.from(containerEl.querySelectorAll<HTMLElement>('section.docx'));
   const elementsToRender = pageSections.length > 0 ? pageSections : [containerEl];
-  const totalPages = elementsToRender.length;
 
   if (onProgress) onProgress(10);
 
-  const scale = 2; // High-DPI 2x scale for crisp print quality
+  const scale = 1.25; // 1.25x scale gives crisp print clarity while preventing canvas memory spikes on 10+ page docs
   const origGetComputedStyle = typeof window !== 'undefined' ? window.getComputedStyle : null;
 
   if (origGetComputedStyle && typeof window !== 'undefined') {
@@ -695,81 +695,174 @@ export async function renderDocxPagesToPdfBlob(
   try {
     let pdf: jsPDF | null = null;
 
-    for (let i = 0; i < totalPages; i++) {
-      const pageEl = elementsToRender[i];
+    // Calculate physical dimensions and page counts for each section
+    const sectionConfigs = elementsToRender.map((pageEl) => {
       const styleAttr = pageEl.getAttribute('style') || '';
       const widthMatch = styleAttr.match(/width:\s*([0-9.]+)pt/i);
       const heightMatch = styleAttr.match(/min-height:\s*([0-9.]+)pt/i);
 
-      // Parse physical pt dimensions directly from docx-preview's OOXML parsing:
-      // Standard A4 default: 595.3pt x 841.9pt (210mm x 297mm)
       let widthPt = 595.3;
       let heightPt = 841.9;
       if (widthMatch) widthPt = parseFloat(widthMatch[1]);
       if (heightMatch) heightPt = parseFloat(heightMatch[1]);
 
-      // 1 pt = 25.4 / 72 mm = ~0.352778 mm
       const widthMm = Math.round((widthPt * 25.4) / 72 * 10) / 10;
       const heightMm = Math.round((heightPt * 25.4) / 72 * 10) / 10;
       const orientation: PageOrientation = widthMm > heightMm ? 'landscape' : 'portrait';
 
-      if (!pdf) {
-        pdf = new jsPDF({
-          orientation,
-          unit: 'mm',
-          format: [widthMm, heightMm]
-        });
+      const singlePageWPx = Math.round((widthPt * 96) / 72);
+      const singlePageHPx = Math.round((heightPt * 96) / 72);
+
+      const sectionActualHPx = Math.max(singlePageHPx, pageEl.scrollHeight || pageEl.offsetHeight || singlePageHPx);
+      // If the section is taller than 1 page by more than 15px, divide it across multiple pages
+      const pagesInSection = Math.max(1, Math.ceil((sectionActualHPx - 15) / singlePageHPx));
+
+      return {
+        pageEl,
+        widthPt,
+        heightPt,
+        widthMm,
+        heightMm,
+        orientation,
+        singlePageWPx,
+        singlePageHPx,
+        sectionActualHPx,
+        pagesInSection
+      };
+    });
+
+    const totalPagesAcrossSections = sectionConfigs.reduce((acc, c) => acc + c.pagesInSection, 0);
+    let currentPageIndex = 0;
+
+    for (const config of sectionConfigs) {
+      const {
+        pageEl,
+        widthMm,
+        heightMm,
+        orientation,
+        singlePageWPx,
+        singlePageHPx,
+        sectionActualHPx,
+        pagesInSection
+      } = config;
+
+      if (pagesInSection === 1) {
+        if (!pdf) {
+          pdf = new jsPDF({
+            orientation,
+            unit: 'mm',
+            format: [widthMm, heightMm]
+          });
+        } else {
+          pdf.addPage([widthMm, heightMm], orientation);
+        }
+
+        let imgData: string;
+        try {
+          imgData = await toJpeg(pageEl, {
+            quality: 0.92,
+            pixelRatio: scale,
+            backgroundColor: '#ffffff',
+            width: singlePageWPx,
+            height: singlePageHPx,
+            skipFonts: true,
+            style: {
+              zoom: '1',
+              transform: 'none',
+              margin: '0 auto',
+              maxWidth: 'none',
+              boxShadow: 'none',
+              backgroundColor: '#ffffff'
+            }
+          });
+        } catch (renderErr) {
+          console.warn('html-to-image toJpeg failed, falling back to html2canvas:', renderErr);
+          const canvas = await html2canvas(pageEl, {
+            scale: 1,
+            useCORS: true,
+            logging: false,
+            backgroundColor: '#ffffff',
+            windowWidth: singlePageWPx
+          });
+          imgData = canvas.toDataURL('image/jpeg', 0.90);
+        }
+
+        pdf.addImage(imgData, 'JPEG', 0, 0, widthMm, heightMm);
+        currentPageIndex++;
+        if (onProgress) {
+          onProgress(10 + Math.round((currentPageIndex / totalPagesAcrossSections) * 85));
+        }
       } else {
-        pdf.addPage([widthMm, heightMm], orientation);
-      }
+        // Multi-page section (e.g. 13-page academic paper body)
+        // Render section at its natural height onto a full canvas, then slice per page
+        let fullCanvas: HTMLCanvasElement;
+        try {
+          fullCanvas = await toCanvas(pageEl, {
+            pixelRatio: scale,
+            backgroundColor: '#ffffff',
+            width: singlePageWPx,
+            height: sectionActualHPx,
+            skipFonts: true,
+            style: {
+              zoom: '1',
+              transform: 'none',
+              margin: '0 auto',
+              maxWidth: 'none',
+              boxShadow: 'none',
+              backgroundColor: '#ffffff'
+            }
+          });
+        } catch (canvasErr) {
+          console.warn('html-to-image toCanvas failed, trying html2canvas:', canvasErr);
+          fullCanvas = await html2canvas(pageEl, {
+            scale,
+            useCORS: true,
+            logging: false,
+            backgroundColor: '#ffffff',
+            windowWidth: singlePageWPx
+          });
+        }
 
-      let imgData: string;
-      try {
-        // Primary: html-to-image (SVG foreignObject native browser engine)
-        // 30x faster than html2canvas and natively supports CSS multi-column (column-count: 2)
-        // without text collisions or line overlaps.
-        imgData = await toJpeg(pageEl, {
-          quality: 0.95,
-          pixelRatio: scale,
-          backgroundColor: '#ffffff',
-          width: Math.round((widthPt * 96) / 72),
-          height: Math.round((heightPt * 96) / 72),
-          style: {
-            zoom: '1',
-            transform: 'none',
-            margin: '0 auto',
-            maxWidth: 'none',
-            boxShadow: 'none',
-            backgroundColor: '#ffffff'
+        const scaledPageWPx = Math.round(singlePageWPx * scale);
+        const scaledPageHPx = Math.round(singlePageHPx * scale);
+
+        for (let p = 0; p < pagesInSection; p++) {
+          if (!pdf) {
+            pdf = new jsPDF({
+              orientation,
+              unit: 'mm',
+              format: [widthMm, heightMm]
+            });
+          } else {
+            pdf.addPage([widthMm, heightMm], orientation);
           }
-        });
-      } catch (renderErr) {
-        console.warn('html-to-image failed, falling back to html2canvas:', renderErr);
-        const canvas = await html2canvas(pageEl, {
-          scale,
-          useCORS: true,
-          logging: false,
-          backgroundColor: '#ffffff',
-          windowWidth: 1400,
-          onclone: (_doc, clonedEl) => {
-            clonedEl.style.width = `${widthPt}pt`;
-            clonedEl.style.minHeight = `${heightPt}pt`;
-            clonedEl.style.maxWidth = 'none';
-            clonedEl.style.boxSizing = 'border-box';
-            clonedEl.style.backgroundColor = '#ffffff';
-            clonedEl.style.boxShadow = 'none';
-            clonedEl.style.zoom = '1';
-            clonedEl.style.transform = 'none';
-            clonedEl.style.margin = '0 auto';
+
+          const srcY = p * scaledPageHPx;
+          const sliceH = Math.min(scaledPageHPx, fullCanvas.height - srcY);
+
+          const sliceCanvas = document.createElement('canvas');
+          sliceCanvas.width = scaledPageWPx;
+          sliceCanvas.height = scaledPageHPx;
+          const sliceCtx = sliceCanvas.getContext('2d');
+
+          if (sliceCtx) {
+            sliceCtx.fillStyle = '#ffffff';
+            sliceCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+            sliceCtx.drawImage(
+              fullCanvas,
+              0, srcY, fullCanvas.width, sliceH,
+              0, 0, scaledPageWPx, sliceH
+            );
           }
-        });
-        imgData = canvas.toDataURL('image/jpeg', 0.95);
-      }
 
-      pdf.addImage(imgData, 'JPEG', 0, 0, widthMm, heightMm);
+          const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.90);
+          pdf.addImage(sliceData, 'JPEG', 0, 0, widthMm, heightMm);
 
-      if (onProgress) {
-        onProgress(10 + Math.round(((i + 1) / totalPages) * 85));
+          currentPageIndex++;
+          if (onProgress) {
+            onProgress(10 + Math.round((currentPageIndex / totalPagesAcrossSections) * 85));
+          }
+        }
       }
     }
 
@@ -856,6 +949,19 @@ export function printDocxVector(containerEl: HTMLElement, documentTitle: string 
             break-after: page !important;
             background: #ffffff !important;
           }
+          table {
+            break-inside: auto;
+            page-break-inside: auto;
+          }
+          tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
+          }
+          img {
+            break-inside: avoid;
+            page-break-inside: avoid;
+            max-width: 100%;
+          }
         </style>
       </head>
       <body>
@@ -874,7 +980,7 @@ export function printDocxVector(containerEl: HTMLElement, documentTitle: string 
     } finally {
       setTimeout(() => {
         iframe.remove();
-      }, 1000);
+      }, 60000);
     }
   }, 450);
 }

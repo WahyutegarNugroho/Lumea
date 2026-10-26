@@ -437,18 +437,21 @@ function WordToPdf({ lang = 'en' }: Props) {
                 type="button"
                 onClick={handlePrintVector}
                 disabled={converting || renderingDocx}
-                className="px-3.5 py-2 text-xs font-bold rounded-lg border border-blue-200 dark:border-blue-800/80 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 text-xs font-bold rounded-lg border border-blue-600 bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 title={t('word_to_pdf.print_vector_desc')}
               >
-                <Printer size={14} />
+                <Printer size={15} />
                 <span>{t('word_to_pdf.print_vector')}</span>
+                <span className="bg-white/20 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                  {lang === 'id' ? 'Disarankan' : (lang === 'es' ? 'Recomendado' : 'Recommended')}
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={handleConvertAndDownload}
                 disabled={converting || renderingDocx}
-                className="px-5 py-2 text-xs font-bold rounded-lg bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-900 transition-all shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 text-xs font-bold rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-750 text-zinc-800 dark:text-zinc-200 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Download size={14} />
                 <span>
@@ -530,14 +533,28 @@ function WordToPdf({ lang = 'en' }: Props) {
                           ? 'Mantiene el tamaño de página original, márgenes, tablas, bordes y saltos de página de Microsoft Word.'
                           : 'Preserves original Microsoft Word page dimensions, margins, tables, borders, and page breaks.')}
                     </p>
-                    <div className="pt-2 border-t border-blue-200/50 dark:border-blue-800/40 space-y-1.5 text-[11px] text-blue-700 dark:text-blue-300/90">
-                      <div className="flex items-center gap-1.5">
-                        <Download size={13} className="shrink-0" />
-                        <span><strong>{t('word_to_pdf.download_instant')}:</strong> Ekspor halaman PDF instan beresolusi tinggi tanpa memotong teks.</span>
+                    <div className="pt-2 border-t border-blue-200/50 dark:border-blue-800/40 space-y-2 text-[11px] text-blue-700 dark:text-blue-300/90">
+                      <div className="flex items-start gap-2">
+                        <Printer size={14} className="shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
+                        <div>
+                          <strong>{t('word_to_pdf.print_vector')} ({lang === 'id' ? 'Disarankan' : 'Recommended'}):</strong>{' '}
+                          {lang === 'id' 
+                            ? 'Menghasilkan 100% teks vektor tajam, pemotongan halaman per paragraf persis Word (termasuk format 2-kolom/jurnal), dan selesai instan (< 1 detik).'
+                            : (lang === 'es'
+                              ? 'Genera texto vectorial 100% nítido, saltos de página exactos de Word (incluido formato de 2 columnas) y exportación instantánea (< 1s).'
+                              : 'Generates 100% crisp vector text, exact Word page pagination (including 2-column journal layouts), and instant export (< 1s).')}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <Printer size={13} className="shrink-0" />
-                        <span><strong>{t('word_to_pdf.print_vector')}:</strong> Ekspor teks vektor 100% tajam dan dapat diseleksi.</span>
+                      <div className="flex items-start gap-2">
+                        <Download size={14} className="shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
+                        <div>
+                          <strong>{t('word_to_pdf.download_instant')}:</strong>{' '}
+                          {lang === 'id' 
+                            ? 'Mengunduh berkas .pdf secara otomatis langsung ke folder unduhan perangkat Anda.'
+                            : (lang === 'es'
+                              ? 'Descarga automáticamente el archivo .pdf a su carpeta de descargas.'
+                              : 'Automatically downloads the .pdf file directly to your downloads folder.')}
+                        </div>
                       </div>
                     </div>
                   </div>
