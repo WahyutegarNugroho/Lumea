@@ -5,149 +5,16 @@ const { lang: langParam } = Astro.params;
 const lang = (langParam || 'en') as string;
 
 import ToolLayout from '../../../layouts/ToolLayout.astro';
-import { ArrowLeftRight, Copy, Trash2 } from 'lucide-react';
+import Base64Tool from '../../../components/tools/Base64Tool';
 import { useTranslations } from '../../../lib/i18n';
 const t = useTranslations(lang);
 ---
 
-<ToolLayout 
+<ToolLayout
 	title={t('tool.base64.title')}
 	description={t('tool.base64.desc')}
 	category="dev"
 	toolId="base64"
 >
-	<div class="space-y-8">
-		<div class="grid grid-cols-1 lg:grid-cols-[1fr,auto,1fr] items-center gap-6">
-			<div>
-				<div class="flex items-center justify-between mb-2">
-					<label class="tool-label m-0" for="plain-text">{t('ui.normal_text')}</label>
-					<button 
-						id="copy-plain-btn" 
-						type="button" 
-						class="text-xs font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 flex items-center gap-1 cursor-pointer"
-						data-copied={t('ui.copied')}
-					>
-						<Copy size={13} />
-						<span>{t('ui.copy')}</span>
-					</button>
-				</div>
-				<textarea 
-					id="plain-text" 
-					class="tool-input min-h-[300px] font-mono text-sm" 
-					placeholder={t('ui.enter_normal_text')}
-				></textarea>
-			</div>
-
-			<div class="flex flex-col gap-4">
-				<button 
-					id="encode-btn" 
-					type="button" 
-					class="tool-button-primary p-3 rounded-lg flex items-center justify-center cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100" 
-					aria-label="Encode to / Decode from Base64"
-					title="Encode to / Decode from Base64"
-				>
-					<ArrowLeftRight size={20} className="rotate-90 lg:rotate-0" />
-				</button>
-			</div>
-
-			<div>
-				<div class="flex items-center justify-between mb-2">
-					<label class="tool-label m-0" for="base64-text">{t('ui.base64_encoded')}</label>
-					<button 
-						id="copy-b64-btn" 
-						type="button" 
-						class="text-xs font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 flex items-center gap-1 cursor-pointer"
-						data-copied={t('ui.copied')}
-					>
-						<Copy size={13} />
-						<span>{t('ui.copy')}</span>
-					</button>
-				</div>
-				<textarea 
-					id="base64-text" 
-					class="tool-input min-h-[300px] font-mono text-sm" 
-					placeholder={t('ui.enter_base64')}
-				></textarea>
-			</div>
-		</div>
-
-		<div class="flex flex-wrap gap-4 pt-4 border-t border-zinc-100 dark:border-zinc-800">
-			<button id="clear-btn" type="button" class="tool-button-secondary flex items-center gap-2 cursor-pointer">
-				<Trash2 size={16} />
-				{t('ui.clear')}
-			</button>
-		</div>
-	</div>
-
-	<div slot="guide">
-		<h3>{t('guide.base64.h1')}</h3>
-		<p>{t('guide.base64.p1')}</p>
-		
-		<ul>
-			<li><strong>{t('guide.base64.f1_t')}:</strong> {t('guide.base64.f1_d')}</li>
-		</ul>
-	</div>
+	<Base64Tool client:only="react" lang={lang} />
 </ToolLayout>
-
-<script>
-	window.addEventListener('error', e => console.error('[Tool Error]', e.error || e.message));
-	const plainText = document.getElementById('plain-text') as HTMLTextAreaElement;
-	const base64Text = document.getElementById('base64-text') as HTMLTextAreaElement;
-	const encodeBtn = document.getElementById('encode-btn');
-	const clearBtn = document.getElementById('clear-btn');
-	const copyPlainBtn = document.getElementById('copy-plain-btn');
-	const copyB64Btn = document.getElementById('copy-b64-btn');
-
-	function encode() {
-		if (!plainText || !base64Text) return;
-		try {
-			const str = plainText.value;
-			const bytes = new TextEncoder().encode(str);
-			const binString = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
-			base64Text.value = btoa(binString);
-		} catch (e) {
-			console.error("Encoding failed", e);
-		}
-	}
-
-	function decode() {
-		if (!plainText || !base64Text) return;
-		try {
-			const binString = atob(base64Text.value);
-			const bytes = Uint8Array.from(binString, (m) => m.codePointAt(0) || 0);
-			plainText.value = new TextDecoder().decode(bytes);
-		} catch (e) {
-			console.error("Decoding failed", e);
-		}
-	}
-
-	plainText?.addEventListener('input', encode);
-	base64Text?.addEventListener('input', decode);
-
-	encodeBtn?.addEventListener('click', () => {
-		if (plainText.value) {
-			encode();
-		} else if (base64Text.value) {
-			decode();
-		}
-	});
-
-	clearBtn?.addEventListener('click', () => {
-		if (plainText) plainText.value = '';
-		if (base64Text) base64Text.value = '';
-	});
-
-	function handleCopy(btn: HTMLElement | null, text: string) {
-		if (!btn || !text) return;
-		navigator.clipboard.writeText(text).then(() => {
-			const span = btn.querySelector('span');
-			if (!span) return;
-			const original = span.textContent;
-			span.textContent = btn.dataset.copied || 'Copied!';
-			setTimeout(() => { span.textContent = original; }, 1500);
-		});
-	}
-
-	copyPlainBtn?.addEventListener('click', () => handleCopy(copyPlainBtn, plainText.value));
-	copyB64Btn?.addEventListener('click', () => handleCopy(copyB64Btn, base64Text.value));
-</script>

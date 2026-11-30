@@ -29,7 +29,8 @@ import {
 	FileText,
 	LayoutGrid,
 	Braces,
-	Barcode
+	Barcode,
+	KeyRound
 } from 'lucide-react';
 
 export interface ToolDefinition {
@@ -64,11 +65,12 @@ export const ALL_TOOLS: ToolDefinition[] = [
 	{ id: 'vectorizer', title: 'SVG Vectorizer', description: 'Convert images to clean SVG.', href: '/image/vectorizer', category: 'image', icon: Zap, engine: 'ImageTracer WASM' },
 	{ id: 'resizer', title: 'Image Resizer', description: 'Change image dimensions.', href: '/image/resizer', category: 'image', icon: Maximize, engine: 'HTML5 Canvas' },
 	{ id: 'cropper', title: 'Image Cropper', description: 'Crop and rotate images.', href: '/image/cropper', category: 'image', icon: Crop, engine: 'HTML5 Canvas' },
-	{ id: 'converter', title: 'Format Converter', description: 'Convert JPG, PNG, WebP.', href: '/image/converter', category: 'image', icon: RefreshCw, engine: 'OffscreenCanvas' },
+	{ id: 'converter', title: 'Format Converter', description: 'Convert JPG, PNG, WebP, and ICO images.', href: '/image/converter', category: 'image', icon: RefreshCw, engine: 'OffscreenCanvas' },
 	{ id: 'svg-to-png', title: 'SVG to PNG', description: 'Convert SVG to PNG image.', href: '/image/svg-to-png', category: 'image', icon: ImageIcon, engine: 'Vector Canvas' },
 	{ id: 'qr-generator', title: 'QR Generator', description: 'Create custom QR codes.', href: '/image/qr-generator', category: 'image', icon: QrCode, engine: 'QRCode Engine' },
 	{ id: 'barcode-generator', title: 'Barcode Generator', description: 'Create various barcode types.', href: '/image/barcode-generator', category: 'image', icon: Barcode, engine: 'bwip-js Engine' },
 	{ id: 'ocr', title: 'Image to Text', description: 'Extract text from images.', href: '/image/ocr', category: 'image', icon: ScanText, engine: 'Tesseract.js Worker' },
+	{ id: 'image-to-base64', title: 'Image to Base64', description: 'Convert images to Data URI, Raw Base64, HTML img, and CSS snippets.', href: '/image/image-to-base64', category: 'image', icon: FileCode, engine: 'FileReader Web API' },
 	
 	// Text
 	{ id: 'word-counter', title: 'Word Counter', description: 'Count words and characters.', href: '/text/word-counter', category: 'text', icon: Hash, engine: 'Intl.Segmenter' },
@@ -80,6 +82,7 @@ export const ALL_TOOLS: ToolDefinition[] = [
 	{ id: 'json-formatter', title: 'JSON Formatter', description: 'Format and minify JSON.', href: '/dev/json-formatter', category: 'dev', icon: FileJson, engine: 'V8 JSON Engine' },
 	{ id: 'code-formatter', title: 'Code Formatter', description: 'Beautify HTML, CSS, JS code.', href: '/dev/code-formatter', category: 'dev', icon: Braces, engine: 'Prettier WASM' },
 	{ id: 'base64', title: 'Base64 Tool', description: 'Encode/decode Base64.', href: '/dev/base64', category: 'dev', icon: Lock, engine: 'Web Crypto API' },
+	{ id: 'aes-crypto', title: 'AES Encrypt / Decrypt', description: 'Encrypt and decrypt text with 256-bit AES-GCM locally.', href: '/dev/aes-crypto', category: 'dev', icon: KeyRound, engine: 'Web Crypto AES-GCM' },
 	{ id: 'password-generator', title: 'Password Generator', description: 'Secure random passwords.', href: '/dev/password-generator', category: 'dev', icon: Lock, engine: 'crypto.getRandomValues' },
 	{ id: 'url-tool', title: 'URL Tool', description: 'Encode/decode URLs.', href: '/dev/url-tool', category: 'dev', icon: Link, engine: 'Web URL API' },
 	{ id: 'uuid-generator', title: 'UUID Generator', description: 'Generate UUID v4.', href: '/dev/uuid-generator', category: 'dev', icon: Fingerprint, engine: 'crypto.randomUUID' },

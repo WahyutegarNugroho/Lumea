@@ -5,7 +5,7 @@ category: "pdf"
 toolId: "rotate"
 ---
 
-Scanned documents or multi-author PDF files often contain upside-down or sideways pages. Lumea Rotate PDF allows you to permanently fix the orientation of your documents—whether rotating all pages together or fine-tuning specific pages individually—with 100% client-side privacy.
+Scanned documents or multi-author PDF files often contain upside-down or sideways pages. Lumea Rotate PDF allows you to permanently fix the orientation of your documents, whether rotating all pages together or fine-tuning specific pages individually, with 100% client-side privacy.
 
 ### Key Rotation Capabilities
 

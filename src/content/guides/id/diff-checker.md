@@ -1,24 +1,25 @@
 ---
-title: "Panduan Pemeriksa Perbedaan Teks Online"
-description: "Bandingkan dua versi teks untuk melihat apa yang berubah, dengan tampilan berdampingan yang bersih."
+title: "Panduan Pengecek Perbedaan Teks Online"
+description: "Bandingkan dua versi teks secara berdampingan atau terpadu lengkap dengan nomor baris dan sorotan kata."
 category: "dev"
 toolId: "diff-checker"
 ---
-Membandingkan perubahan teks sangat penting untuk review kode, pengeditan dokumen, dan pelacakan versi. Lumea Diff Checker menggunakan algoritma LCS yang efisien.
+Membandingkan perubahan teks sangat berguna saat review kode, audit konfigurasi, maupun revisi dokumen. Lumea Diff Checker menghitung selisih baris dan kata secara lokal menggunakan algoritma LCS.
 
 ### Cara Menggunakan
 
-1. **Tempel asli**: Masukkan teks asli di panel kiri.
-2. **Tempel modifikasi**: Masukkan teks yang diubah di panel kanan.
-3. **Bandingkan**: Klik "Compare Now" untuk melihat perbedaan yang disorot.
-4. **Tinjau**: Penambahan, penghapusan, dan perubahan ditandai dengan jelas.
+1. **Masukkan teks**: Tempel teks asli di panel kiri dan teks modifikasi di panel kanan (atau klik **Contoh** untuk mencoba data sampel).
+2. **Pilih opsi**: Pilih tampilan **Berdampingan** atau **Terpadu**, serta aktifkan **Abaikan Spasi** atau **Abaikan Kapitalisasi** sesuai kebutuhan.
+3. **Bandingkan**: Klik **Bandingkan Sekarang** untuk melihat nomor baris, statistik penambahan/penghapusan, dan sorotan kata yang berubah.
+4. **Salin atau ubah**: Gunakan **Salin Diff** untuk menyalin hasil berformat unified, atau klik **Edit Input** untuk memperbarui teks.
 
 ### Fitur
 
-- Engine tanpa dependensi menggunakan algoritma LCS
-- Tampilan perbandingan berdampingan
-- Hasil instan tanpa perjalanan bolak-balik ke server
+- Tampilan **Berdampingan** dan **Terpadu** dilengkapi nomor baris sinkron
+- Sorotan perubahan kata dan ringkasan statistik (`+ditambah`, `-dihapus`, `sama`)
+- Opsi live untuk mengabaikan spasi berlebih serta huruf besar/kecil
+- Tombol cepat **Contoh** dan **Tukar** untuk membandingkan lebih cepat
 
 ### Privasi
 
-Perbandingan berjalan sepenuhnya di browser Anda. Teks Anda tidak pernah dikirim ke server mana pun.
+Kedua teks tetap berada di memori browser Anda. Seluruh komputasi diff berjalan 100% lokal tanpa pengiriman ke server.

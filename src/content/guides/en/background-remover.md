@@ -9,7 +9,7 @@ Removing backgrounds from photos is essential for product photography, profile p
 
 ### How It Works
 
-Lumea uses the MediaPipe Selfie Segmentation model to identify subjects in your photos. Calculations run on your device GPU or CPU without sending photos to remote servers.
+Lumea uses the RMBG-1.4 AI segmentation model via WebAssembly directly inside a browser Web Worker. Calculations run on your local device without sending photos to remote servers.
 
 ### How to Use
 

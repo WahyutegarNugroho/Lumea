@@ -3,10 +3,10 @@ import { PrivacyShieldCard } from '../ui/PrivacyShieldCard';
 import toast from 'react-hot-toast';
 import { useState, useEffect, useRef } from 'react';
 import { Dropzone } from '../ui/Dropzone';
-import { 
-  Stamp, Type, Shield, Move, RotateCw, Maximize, 
-  Grid3X3, Layers, ChevronLeft, ChevronRight, 
-  Upload, X, ImageIcon
+import {
+  Stamp, Type, Shield, Move, RotateCw, Maximize,
+  Grid3X3, Layers, ChevronLeft, ChevronRight,
+  Upload, X, ImageIcon, FileText, RotateCcw, Palette, Eye, SlidersHorizontal
 } from 'lucide-react';
 import { useTranslations } from '../../lib/i18n';
 import { useDownload } from '../../lib/hooks/useDownload';
@@ -21,20 +21,21 @@ export type FontFamily = 'Helvetica' | 'TimesRoman' | 'Courier';
 export interface GridPreset {
   id: string;
   nameKey: string;
+  labelKey: string;
   posX: number;
   posY: number;
 }
 
 export const POSITION_PRESETS: GridPreset[] = [
-  { id: 'tl', nameKey: 'Top Left', posX: 15, posY: 85 },
-  { id: 'tc', nameKey: 'Top Center', posX: 50, posY: 85 },
-  { id: 'tr', nameKey: 'Top Right', posX: 85, posY: 85 },
-  { id: 'ml', nameKey: 'Middle Left', posX: 15, posY: 50 },
-  { id: 'mc', nameKey: 'Center', posX: 50, posY: 50 },
-  { id: 'mr', nameKey: 'Middle Right', posX: 85, posY: 50 },
-  { id: 'bl', nameKey: 'Bottom Left', posX: 15, posY: 15 },
-  { id: 'bc', nameKey: 'Bottom Center', posX: 50, posY: 15 },
-  { id: 'br', nameKey: 'Bottom Right', posX: 85, posY: 15 },
+  { id: 'tl', nameKey: 'Top Left', labelKey: 'ui.pos_tl', posX: 15, posY: 85 },
+  { id: 'tc', nameKey: 'Top Center', labelKey: 'ui.pos_tc', posX: 50, posY: 85 },
+  { id: 'tr', nameKey: 'Top Right', labelKey: 'ui.pos_tr', posX: 85, posY: 85 },
+  { id: 'ml', nameKey: 'Middle Left', labelKey: 'ui.pos_ml', posX: 15, posY: 50 },
+  { id: 'mc', nameKey: 'Center', labelKey: 'ui.pos_mc', posX: 50, posY: 50 },
+  { id: 'mr', nameKey: 'Middle Right', labelKey: 'ui.pos_mr', posX: 85, posY: 50 },
+  { id: 'bl', nameKey: 'Bottom Left', labelKey: 'ui.pos_bl', posX: 15, posY: 15 },
+  { id: 'bc', nameKey: 'Bottom Center', labelKey: 'ui.pos_bc', posX: 50, posY: 15 },
+  { id: 'br', nameKey: 'Bottom Right', labelKey: 'ui.pos_br', posX: 85, posY: 15 },
 ];
 
 export const QUICK_TEXT_PRESETS = [
@@ -242,6 +243,39 @@ export function calculateSvgPreviewPlacement(
   return { previewCx, previewCy, svgRotation };
 }
 
+/**
+ * Normalizes page content streams so single PDFStream entries become PDFArray
+ * before reading the pre-watermark stream count.
+ */
+export function getNormalizedPageStreamsCount(
+  page: import('pdf-lib').PDFPage,
+  PDFArrayClass: typeof import('pdf-lib').PDFArray
+): number {
+  page.node.normalize();
+  const contents = page.node.Contents();
+  return contents instanceof PDFArrayClass ? contents.size() : 0;
+}
+
+/**
+ * Moves newly appended watermark streams to index 0 so they render behind existing page content.
+ */
+export function moveAddedStreamsBehindContent(
+  page: import('pdf-lib').PDFPage,
+  initialStreamsCount: number,
+  PDFArrayClass: typeof import('pdf-lib').PDFArray
+): void {
+  const contents = page.node.Contents();
+  if (!(contents instanceof PDFArrayClass)) return;
+  const currentCount = contents.size();
+  const addedCount = currentCount - initialStreamsCount;
+  for (let i = 0; i < addedCount; i++) {
+    const lastIdx = contents.size() - 1;
+    const watermarkStream = contents.get(lastIdx);
+    contents.remove(lastIdx);
+    contents.insert(0, watermarkStream);
+  }
+}
+
 export interface ImageWatermarkData {
   name: string;
   dataUrl: string;
@@ -294,6 +328,7 @@ function PdfWatermark({ lang = 'en' }: Props) {
   const [pageSize, setPageSize] = useState({ width: 0, height: 0 });
   const [isPageLoading, setIsPageLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'preview' | 'settings'>('preview');
 
   const previewImgRef = useRef<HTMLImageElement>(null);
   const pdfDocRef = useRef<import('pdfjs-dist').PDFDocumentProxy | null>(null);
@@ -305,10 +340,10 @@ function PdfWatermark({ lang = 'en' }: Props) {
       const r = parseInt(cleanHex.slice(0, 2), 16) / 255;
       const g = parseInt(cleanHex.slice(2, 4), 16) / 255;
       const b = parseInt(cleanHex.slice(4, 6), 16) / 255;
-      return { 
-        r: isNaN(r) ? 0 : r, 
-        g: isNaN(g) ? 0 : g, 
-        b: isNaN(b) ? 0 : b 
+      return {
+        r: isNaN(r) ? 0 : r,
+        g: isNaN(g) ? 0 : g,
+        b: isNaN(b) ? 0 : b
       };
     } catch (e) {
       console.error('Hex parse error:', e);
@@ -317,7 +352,7 @@ function PdfWatermark({ lang = 'en' }: Props) {
   };
 
   const COLORS = [
-    '#000000', '#71717a', '#ef4444', '#f97316', '#f59e0b', 
+    '#000000', '#71717a', '#ef4444', '#f97316', '#f59e0b',
     '#10b981', '#3b82f6', '#6366f1', '#8b5cf6', '#d946ef'
   ];
 
@@ -338,7 +373,7 @@ function PdfWatermark({ lang = 'en' }: Props) {
       await loadPagePreview(1, pdf);
     } catch (err) {
       console.error('Preview Init Error:', err);
-      toast(t('ui.error_pdf_load'));
+      toast.error(t('ui.error_pdf_load'));
     } finally {
       setIsPageLoading(false);
     }
@@ -373,7 +408,7 @@ function PdfWatermark({ lang = 'en' }: Props) {
       setCurrentPage(pageNum);
     } catch (err) {
       console.error(`Page ${pageNum} Render Error:`, err);
-      toast(t('ui.error_pdf_load'));
+      toast.error(t('ui.error_pdf_load'));
     } finally {
       setIsPageLoading(false);
     }
@@ -392,6 +427,7 @@ function PdfWatermark({ lang = 'en' }: Props) {
   };
 
   const [fontMetrics, setFontMetrics] = useState<{ width: number; vOffset: number } | null>(null);
+  const fontMetricsErrMsg = t('ui.error_font_metrics');
 
   // Sync metrics between preview and PDF
   useEffect(() => {
@@ -418,12 +454,12 @@ function PdfWatermark({ lang = 'en' }: Props) {
         }
       } catch (e) {
         console.error("Metrics calc error:", e);
-        if (isMounted) toast('Failed to calculate font metrics');
+        if (isMounted) toast.error(fontMetricsErrMsg);
       }
     };
     loadMetrics();
     return () => { isMounted = false; };
-  }, [watermarkText, fontSize, fontFamily, isBold]);
+  }, [watermarkText, fontSize, fontFamily, isBold, fontMetricsErrMsg]);
 
   // Handle Logo Upload
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -457,7 +493,7 @@ function PdfWatermark({ lang = 'en' }: Props) {
       reader.readAsDataURL(imgFile);
     } catch (err) {
       console.error('Image upload error:', err);
-      toast.error('Failed to load image');
+      toast.error(t('ui.error_image_load'));
     }
   };
 
@@ -469,11 +505,11 @@ function PdfWatermark({ lang = 'en' }: Props) {
     setIsProcessing(true);
 
     try {
-      const { PDFDocument, rgb, StandardFonts, degrees } = await import('pdf-lib');
+      const { PDFDocument, PDFArray, rgb, StandardFonts, degrees } = await import('pdf-lib');
       const arrayBuffer = await file.arrayBuffer();
       const pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
 
-      let helveticaFont;
+      let helveticaFont: import('pdf-lib').PDFFont | undefined;
       if (watermarkType === 'text') {
         let fontKey: (typeof StandardFonts)[keyof typeof StandardFonts];
         if (fontFamily === 'TimesRoman') {
@@ -508,7 +544,8 @@ function PdfWatermark({ lang = 'en' }: Props) {
         const cbWidth = cropBox.width;
         const cbHeight = cropBox.height;
 
-        const initialStreamsCount = page.node.Contents() ? page.node.Contents().size() : 0;
+        const initialStreamsCount =
+          layerOrder === 'behind' ? getNormalizedPageStreamsCount(page, PDFArray) : 0;
 
         if (watermarkType === 'text' && helveticaFont) {
           const textWidth = helveticaFont.widthOfTextAtSize(watermarkText, fontSize);
@@ -617,35 +654,39 @@ function PdfWatermark({ lang = 'en' }: Props) {
         // Handle Behind Content layer order:
         // Prepend all newly created content streams to index 0 of page Contents
         if (layerOrder === 'behind') {
-          const contents = page.node.Contents();
-          if (contents) {
-            const currentCount = contents.size();
-            const addedCount = currentCount - initialStreamsCount;
-            for (let i = 0; i < addedCount; i++) {
-              const lastIdx = contents.size() - 1;
-              const watermarkStream = contents.get(lastIdx);
-              contents.remove(lastIdx);
-              contents.insert(0, watermarkStream);
-            }
-          }
+          moveAddedStreamsBehindContent(page, initialStreamsCount, PDFArray);
         }
       });
 
       const pdfBytes = await pdfDoc.save();
       const blob = new Blob([pdfBytes.buffer] as BlobPart[], { type: 'application/pdf' });
       download(blob, `watermarked-${file.name}`);
+      toast.success(t('ui.watermark_success'));
 
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : t('ui.error_unknown');
       console.error('Watermark Error:', err);
-      toast(`${t('ui.error')}: ${msg}`);
+      toast.error(`${t('ui.error')}: ${msg}`);
     } finally {
       setIsProcessing(false);
     }
   };
 
+  const handleReset = () => {
+    setFile(null);
+    setPreviewUrl(null);
+    pageCacheRef.current.clear();
+    pdfDocRef.current = null;
+    setMobileTab('preview');
+  };
+
   if (!file) {
-    return <Dropzone onFilesSelected={handleFiles} accept="application/pdf" lang={lang} />;
+    return (
+      <div className="space-y-6">
+        <Dropzone onFilesSelected={handleFiles} accept="application/pdf" lang={lang} />
+        <PrivacyShieldCard t={t} descKey="ui.watermark_privacy_desc" decorIcon={Stamp} />
+      </div>
+    );
   }
 
   // Calculate coordinates for preview:
@@ -659,66 +700,145 @@ function PdfWatermark({ lang = 'en' }: Props) {
   const imgPreviewWidth = (imageScale / 100) * pageSize.width;
   const imgPreviewHeight = imageWatermark ? imgPreviewWidth / imageWatermark.aspectRatio : 0;
 
-  const fontCssFamily = 
+  const fontCssFamily =
     fontFamily === 'TimesRoman' ? '"Times New Roman", Times, serif' :
-    fontFamily === 'Courier' ? '"Courier New", Courier, monospace' :
-    'Helvetica, Arial, sans-serif';
+      fontFamily === 'Courier' ? '"Courier New", Courier, monospace' :
+        'Helvetica, Arial, sans-serif';
 
-  const tiledCenters = layoutMode === 'tiled' 
+  const tiledCenters = layoutMode === 'tiled'
     ? calculateTiledWatermarkPlacements(
-        pageSize.width, 
-        pageSize.height, 
-        watermarkType === 'text' ? (fontMetrics?.width || 200) : imgPreviewWidth, 
-        watermarkType === 'text' ? (fontSize * 0.7) : imgPreviewHeight, 
-        tileSpacing
-      ) 
+      pageSize.width,
+      pageSize.height,
+      watermarkType === 'text' ? (fontMetrics?.width || 200) : imgPreviewWidth,
+      watermarkType === 'text' ? (fontSize * 0.7) : imgPreviewHeight,
+      tileSpacing
+    )
     : [];
 
   const targetPagesCount = parseTargetPages(pageTargetMode, customPageRange, totalPages).size;
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+    <div className="space-y-6">
+      {/* Top Workbench Header Bar */}
+      <div className="bg-m3-surface-container rounded-[28px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-2xl bg-m3-primary-container flex items-center justify-center shrink-0 text-m3-on-primary-container">
+            <FileText size={20} />
+          </div>
+          <div className="min-w-0">
+            <h3 className="font-bold text-m3-on-surface text-sm sm:text-base truncate">
+              {file.name}
+            </h3>
+            <p className="text-xs text-m3-on-surface-variant tabular-nums">
+              {(file.size / 1024).toFixed(1)} KB · {totalPages} {t('ui.pages_count') || 'pages'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={handleReset}
+            disabled={isProcessing}
+            className="tool-button-secondary min-h-[44px] w-full sm:w-auto px-4 py-2 text-xs font-semibold flex items-center justify-center gap-1.5"
+          >
+            <RotateCcw size={14} />
+            <span>{t('ui.change_pdf')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={applyWatermark}
+            disabled={isProcessing || (watermarkType === 'text' && !watermarkText) || (watermarkType === 'image' && !imageWatermark)}
+            className="tool-button-primary min-h-[44px] w-full sm:w-auto px-5 py-2 text-xs font-bold flex items-center justify-center gap-2 shadow-xs"
+          >
+            {isProcessing ? (
+              <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <Stamp size={15} />
+            )}
+            <span>{isProcessing ? t('ui.saving_pdf') : t('ui.apply_download')}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Segmented Tab Switcher (< 1024px) */}
+      <div
+        className="flex lg:hidden bg-m3-surface-container p-1 rounded-2xl gap-1"
+        role="tablist"
+        aria-label={t('ui.watermark_tab_preview')}
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'preview'}
+          onClick={() => setMobileTab('preview')}
+          className={`flex-1 min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${mobileTab === 'preview'
+            ? 'bg-m3-primary text-m3-on-primary shadow-xs'
+            : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+            }`}
+        >
+          <Eye size={15} />
+          <span>{t('ui.watermark_tab_preview')}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'settings'}
+          onClick={() => setMobileTab('settings')}
+          className={`flex-1 min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${mobileTab === 'settings'
+            ? 'bg-m3-primary text-m3-on-primary shadow-xs'
+            : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+            }`}
+        >
+          <SlidersHorizontal size={15} />
+          <span>{t('ui.watermark_tab_settings')}</span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 lg:items-start gap-6 lg:gap-8">
         {/* Preview Area */}
-        <div className="bg-zinc-100 dark:bg-zinc-800 rounded-2xl p-6 flex flex-col items-center justify-between relative border border-zinc-200 dark:border-zinc-800 shadow-inner min-h-[540px]">
+        <div
+          className={`bg-m3-surface-container rounded-[28px] p-4 sm:p-6 flex flex-col items-center relative lg:sticky lg:top-6 ${mobileTab === 'preview' ? 'flex' : 'hidden lg:flex'
+            }`}
+        >
           {/* Top Pagination & Layer Badges */}
-          <div className="w-full flex items-center justify-between pb-4 border-b border-zinc-200 dark:border-zinc-700/60 mb-4 z-10">
+          <div className="w-full flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-m3-outline-variant/40 mb-4 z-10">
             {/* Page Navigator */}
-            <div className="flex items-center gap-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg p-1 shadow-2xs">
+            <div className="flex items-center gap-1 bg-m3-surface-high rounded-full p-1">
               <button
                 type="button"
                 onClick={handlePrevPage}
                 disabled={currentPage <= 1 || isPageLoading}
-                className="p-1 rounded text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-m3-on-surface-variant hover:bg-m3-secondary-container hover:text-m3-on-secondary-container disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
                 aria-label={t('ui.page_prev')}
               >
-                <ChevronLeft size={16} />
+                <ChevronLeft size={18} />
               </button>
-              <span className="text-xs font-mono font-bold px-2 text-zinc-800 dark:text-zinc-200">
+              <span className="text-xs font-mono tabular-nums font-bold px-2.5 text-m3-on-surface whitespace-nowrap">
                 {t('ui.page_counter')} {currentPage} / {totalPages}
               </span>
               <button
                 type="button"
                 onClick={handleNextPage}
                 disabled={currentPage >= totalPages || isPageLoading}
-                className="p-1 rounded text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-m3-on-surface-variant hover:bg-m3-secondary-container hover:text-m3-on-secondary-container disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
                 aria-label={t('ui.page_next')}
               >
-                <ChevronRight size={16} />
+                <ChevronRight size={18} />
               </button>
             </div>
 
             {/* Layer & Mode Badges */}
-            <div className="flex items-center gap-2">
-              <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border uppercase tracking-wider ${
-                layerOrder === 'over' 
-                  ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800' 
-                  : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
-              }`}>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`text-[11px] font-bold px-3 py-1.5 rounded-full uppercase tracking-wider whitespace-nowrap ${layerOrder === 'over'
+                ? 'bg-m3-primary-container text-m3-on-primary-container'
+                : 'bg-m3-tertiary-container text-m3-on-tertiary-container'
+                }`}>
                 {layerOrder === 'over' ? t('ui.layer_over') : t('ui.layer_behind')}
               </span>
               {layoutMode === 'tiled' && (
-                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full border bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800 uppercase tracking-wider">
+                <span className="text-[11px] font-bold px-3 py-1.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container uppercase tracking-wider whitespace-nowrap">
                   {t('ui.watermark_layout_tiled')}
                 </span>
               )}
@@ -726,21 +846,21 @@ function PdfWatermark({ lang = 'en' }: Props) {
           </div>
 
           {/* Main Canvas View */}
-          <div className="flex-1 flex items-center justify-center w-full relative">
+          <div className="w-full flex items-center justify-center relative py-2">
             {previewUrl ? (
-              <div 
-                className="relative shadow-2xl rounded-lg overflow-hidden bg-white dark:bg-zinc-900 max-w-full" 
+              <div
+                className="relative shadow-lg rounded-2xl overflow-hidden bg-m3-surface-lowest max-w-full"
                 style={{ width: 'fit-content' }}
               >
-                <img 
+                <img
                   ref={previewImgRef}
-                  src={previewUrl} 
-                  className={`max-h-[580px] w-auto block transition-opacity duration-200 ${isPageLoading ? 'opacity-40' : 'opacity-100'}`} 
-                  alt="PDF Preview" 
+                  src={previewUrl}
+                  className={`max-h-[580px] w-auto block transition-opacity duration-200 ${isPageLoading ? 'opacity-40' : 'opacity-100'}`}
+                  alt="PDF Preview"
                 />
-                
+
                 {/* SVG Overlay */}
-                <svg 
+                <svg
                   className="absolute inset-0 w-full h-full pointer-events-none"
                   viewBox={`0 0 ${pageSize.width} ${pageSize.height}`}
                   preserveAspectRatio="xMidYMid meet"
@@ -824,45 +944,60 @@ function PdfWatermark({ lang = 'en' }: Props) {
                 </svg>
 
                 {isPageLoading && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-white/60 dark:bg-zinc-900/60 backdrop-blur-2xs">
-                    <div className="w-8 h-8 border-3 border-zinc-300 dark:border-zinc-700 border-t-zinc-900 dark:border-t-zinc-100 rounded-full animate-spin"></div>
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    aria-label={t('ui.loading_preview')}
+                    className="absolute inset-0 flex items-center justify-center bg-m3-surface/75"
+                  >
+                    <div className="w-8 h-8 border-3 border-m3-primary/30 border-t-m3-primary rounded-full animate-spin"></div>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-4 text-zinc-500 dark:text-zinc-400 py-16">
-                <div className="w-10 h-10 border-3 border-zinc-200 dark:border-zinc-800 border-t-zinc-400 rounded-full animate-spin"></div>
-                <span className="font-bold text-xs uppercase tracking-widest">{t('ui.loading_preview')}</span>
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex flex-col items-center gap-4 text-m3-on-surface-variant py-16"
+              >
+                <div className="w-10 h-10 border-3 border-m3-primary/30 border-t-m3-primary rounded-full animate-spin"></div>
+                <span className="font-bold text-xs uppercase tracking-wider">{t('ui.loading_preview')}</span>
               </div>
             )}
           </div>
         </div>
 
         {/* Controls Area */}
-        <div className="space-y-6">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 md:p-8 shadow-sm space-y-7">
+        <div className={`space-y-6 ${mobileTab === 'settings' ? 'block' : 'hidden lg:block'}`}>
+          <div className="bg-m3-surface-container rounded-[28px] p-5 sm:p-6 md:p-8 space-y-7">
             {/* 1. Main Watermark Type Tabs (Text vs Image) */}
-            <div className="flex p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl">
+            <div
+              className="flex p-1 bg-m3-surface-high rounded-full"
+              role="tablist"
+              aria-label={t('ui.watermark_config')}
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={watermarkType === 'text'}
                 onClick={() => setWatermarkType('text')}
-                className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all ${
-                  watermarkType === 'text'
-                    ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-2xs'
-                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-                }`}
+                className={`flex-1 min-h-[40px] py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${watermarkType === 'text'
+                  ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                  : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+                  }`}
               >
                 <Type size={14} />
                 {t('ui.watermark_mode_text')}
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={watermarkType === 'image'}
                 onClick={() => setWatermarkType('image')}
-                className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all ${
-                  watermarkType === 'image'
-                    ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-2xs'
-                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-                }`}
+                className={`flex-1 min-h-[40px] py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${watermarkType === 'image'
+                  ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                  : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+                  }`}
               >
                 <ImageIcon size={14} />
                 {t('ui.watermark_mode_image')}
@@ -874,31 +1009,35 @@ function PdfWatermark({ lang = 'en' }: Props) {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
-                    <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
-                      <Type size={14} /> {t('ui.watermark_config')}
+                    <label
+                      htmlFor="watermark-text-input"
+                      className="text-xs font-bold text-m3-on-surface-variant uppercase tracking-wider flex items-center gap-1.5"
+                    >
+                      <Type size={14} className="text-m3-primary" /> {t('ui.watermark_config')}
                     </label>
                   </div>
 
-                  <input 
-                    type="text" 
+                  <input
+                    id="watermark-text-input"
+                    type="text"
                     value={watermarkText}
                     onChange={(e) => setWatermarkText(e.target.value)}
                     placeholder={t('ui.confidential')}
-                    className="w-full px-4 py-2 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-base font-bold rounded-lg text-zinc-900 dark:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
+                    className="tool-input rounded-full font-bold text-base"
                   />
 
                   {/* Quick Text Chips */}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
+                  <div className="flex flex-wrap gap-2 pt-1">
                     {QUICK_TEXT_PRESETS.map((txt) => (
                       <button
                         key={txt}
                         type="button"
+                        aria-pressed={watermarkText === txt}
                         onClick={() => setWatermarkText(txt)}
-                        className={`text-[11px] font-semibold px-2.5 py-1 rounded-md border transition-colors ${
-                          watermarkText === txt
-                            ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100'
-                            : 'bg-zinc-50 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-750'
-                        }`}
+                        className={`min-h-[36px] text-xs font-semibold px-3.5 py-1.5 rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${watermarkText === txt
+                          ? 'bg-m3-primary text-m3-on-primary'
+                          : 'bg-m3-surface-high text-m3-on-surface-variant hover:bg-m3-secondary-container hover:text-m3-on-secondary-container'
+                          }`}
                       >
                         {txt}
                       </button>
@@ -906,80 +1045,101 @@ function PdfWatermark({ lang = 'en' }: Props) {
                   </div>
                 </div>
 
-                {/* Font Family & Bold Toggle */}
-                <div className="grid grid-cols-3 gap-2">
+                {/* Font Family */}
+                <div
+                  className="grid grid-cols-3 gap-2"
+                  role="radiogroup"
+                  aria-label={t('ui.font_family')}
+                >
                   <button
                     type="button"
+                    role="radio"
+                    aria-checked={fontFamily === 'Helvetica'}
                     onClick={() => setFontFamily('Helvetica')}
-                    className={`py-2 px-3 border rounded-lg text-xs font-medium transition-all ${
-                      fontFamily === 'Helvetica'
-                        ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-50 dark:bg-zinc-800 font-bold'
-                        : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800'
-                    }`}
+                    className={`min-h-[40px] py-2 px-3 rounded-full text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${fontFamily === 'Helvetica'
+                      ? 'bg-m3-secondary-container text-m3-on-secondary-container font-bold'
+                      : 'bg-m3-surface-high text-m3-on-surface-variant hover:text-m3-on-surface'
+                      }`}
                   >
                     Sans-serif
                   </button>
                   <button
                     type="button"
+                    role="radio"
+                    aria-checked={fontFamily === 'TimesRoman'}
                     onClick={() => setFontFamily('TimesRoman')}
-                    className={`py-2 px-3 border rounded-lg text-xs font-serif transition-all ${
-                      fontFamily === 'TimesRoman'
-                        ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-50 dark:bg-zinc-800 font-bold'
-                        : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800'
-                    }`}
+                    className={`min-h-[40px] py-2 px-3 rounded-full text-xs font-serif transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${fontFamily === 'TimesRoman'
+                      ? 'bg-m3-secondary-container text-m3-on-secondary-container font-bold'
+                      : 'bg-m3-surface-high text-m3-on-surface-variant hover:text-m3-on-surface'
+                      }`}
                   >
                     Serif
                   </button>
                   <button
                     type="button"
+                    role="radio"
+                    aria-checked={fontFamily === 'Courier'}
                     onClick={() => setFontFamily('Courier')}
-                    className={`py-2 px-3 border rounded-lg text-xs font-mono transition-all ${
-                      fontFamily === 'Courier'
-                        ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-50 dark:bg-zinc-800 font-bold'
-                        : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800'
-                    }`}
+                    className={`min-h-[40px] py-2 px-3 rounded-full text-xs font-mono transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${fontFamily === 'Courier'
+                      ? 'bg-m3-secondary-container text-m3-on-secondary-container font-bold'
+                      : 'bg-m3-surface-high text-m3-on-surface-variant hover:text-m3-on-surface'
+                      }`}
                   >
                     Mono
                   </button>
                 </div>
 
                 {/* Color Palette + Bold Button */}
-                <div className="flex items-center justify-between pt-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex items-start justify-between gap-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     {COLORS.map((c) => (
                       <button
                         key={c}
                         type="button"
                         onClick={() => setColor(c)}
                         aria-pressed={color === c}
-                        className={`w-7 h-7 rounded-full border-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 ${
-                          color === c 
-                            ? 'border-zinc-900 dark:border-zinc-100 scale-110 shadow-xs' 
-                            : 'border-zinc-200 dark:border-zinc-700 hover:scale-105'
-                        }`}
+                        className={`w-9 h-9 rounded-full border-2 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary focus-visible:ring-offset-2 focus-visible:ring-offset-m3-surface-container ${color === c
+                          ? 'border-m3-primary scale-110 shadow-xs'
+                          : 'border-m3-outline-variant hover:scale-105'
+                          }`}
                         style={{ backgroundColor: c }}
                         aria-label={`Color ${c}`}
                       />
                     ))}
-                    <div className="relative w-7 h-7 rounded-full border-2 border-zinc-200 dark:border-zinc-700 overflow-hidden">
-                      <input 
-                        type="color" 
-                        value={color} 
+                    <div
+                      title={t('ui.watermark_custom_color')}
+                      className={`relative w-9 h-9 rounded-full border-2 flex items-center justify-center bg-m3-surface-high text-m3-on-surface transition-all overflow-hidden focus-within:ring-2 focus-within:ring-m3-primary ${!COLORS.includes(color)
+                        ? 'border-m3-primary scale-110 shadow-xs'
+                        : 'border-m3-outline-variant hover:border-m3-primary'
+                        }`}
+                    >
+                      <Palette size={15} className="pointer-events-none relative z-10" />
+                      {!COLORS.includes(color) && (
+                        <span
+                          className="absolute bottom-0 inset-x-0 h-1.5 pointer-events-none"
+                          style={{ backgroundColor: color }}
+                        />
+                      )}
+                      <input
+                        type="color"
+                        value={color}
                         onChange={(e) => setColor(e.target.value)}
-                        aria-label="Custom color picker"
-                        className="absolute inset-0 w-full h-full scale-150 cursor-pointer"
+                        aria-label={t('ui.watermark_custom_color')}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                       />
                     </div>
                   </div>
 
                   <button
                     type="button"
+                    aria-pressed={isBold}
+                    aria-label={t('ui.font_bold')}
+                    title={t('ui.font_bold')}
                     onClick={() => setIsBold(!isBold)}
-                    className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-all ${
-                      isBold
-                        ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 border-zinc-900 dark:border-zinc-100 shadow-2xs'
-                        : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50'
-                    }`}
+                    className={`min-w-[44px] min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${isBold
+                      ? 'bg-m3-primary text-m3-on-primary'
+                      : 'bg-m3-surface-high text-m3-on-surface-variant hover:bg-m3-secondary-container'
+                      }`}
                   >
                     B
                   </button>
@@ -990,40 +1150,40 @@ function PdfWatermark({ lang = 'en' }: Props) {
             {/* 2B. IMAGE CONFIGURATION */}
             {watermarkType === 'image' && (
               <div className="space-y-4">
-                <input 
+                <input
                   ref={imageInputRef}
-                  type="file" 
-                  accept="image/png,image/jpeg,image/webp" 
-                  onChange={handleImageUpload} 
-                  className="hidden" 
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleImageUpload}
+                  className="hidden"
                 />
 
                 {imageWatermark ? (
-                  <div className="flex items-center justify-between p-3.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl">
-                    <div className="flex items-center gap-3 overflow-hidden">
-                      <img 
-                        src={imageWatermark.dataUrl} 
-                        alt="Logo Thumbnail" 
-                        className="w-12 h-12 object-contain bg-white dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-700 p-1 shrink-0" 
+                  <div className="flex items-center justify-between gap-2 p-3.5 bg-m3-surface-low rounded-2xl">
+                    <div className="flex items-center gap-3 overflow-hidden min-w-0">
+                      <img
+                        src={imageWatermark.dataUrl}
+                        alt="Logo Thumbnail"
+                        className="w-12 h-12 object-contain bg-m3-surface-high rounded-xl p-1 shrink-0"
                       />
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">{imageWatermark.name}</p>
-                        <p className="text-[10px] text-zinc-500 font-mono">{imageWatermark.naturalWidth} × {imageWatermark.naturalHeight}px</p>
+                        <p className="text-xs font-bold text-m3-on-surface truncate">{imageWatermark.name}</p>
+                        <p className="text-[11px] text-m3-on-surface-variant font-mono tabular-nums">{imageWatermark.naturalWidth} × {imageWatermark.naturalHeight}px</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => imageInputRef.current?.click()}
-                        className="px-2.5 py-1.5 bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 rounded-md text-xs font-semibold text-zinc-800 dark:text-zinc-200 transition-colors"
+                        className="min-h-[40px] px-3.5 py-1.5 bg-m3-primary-container hover:brightness-95 rounded-full text-xs font-semibold text-m3-on-primary-container transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
                       >
                         {t('ui.change_logo')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setImageWatermark(null)}
-                        className="p-1.5 text-zinc-400 hover:text-red-500 rounded-md transition-colors"
-                        aria-label="Remove image"
+                        className="min-w-[40px] min-h-[40px] flex items-center justify-center text-m3-on-surface-variant hover:text-m3-error hover:bg-m3-error-container/50 rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+                        aria-label={t('ui.clear')}
                       >
                         <X size={16} />
                       </button>
@@ -1033,61 +1193,71 @@ function PdfWatermark({ lang = 'en' }: Props) {
                   <button
                     type="button"
                     onClick={() => imageInputRef.current?.click()}
-                    className="w-full py-8 px-4 border-2 border-dashed border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 rounded-xl flex flex-col items-center justify-center gap-2 text-zinc-600 dark:text-zinc-400 transition-colors cursor-pointer"
+                    className="w-full py-8 px-4 border-2 border-dashed border-m3-outline-variant hover:border-m3-primary hover:bg-m3-primary-container/30 rounded-[24px] flex flex-col items-center justify-center gap-2 text-m3-on-surface-variant transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
                   >
-                    <Upload size={24} className="text-zinc-400 dark:text-zinc-500" />
-                    <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">{t('ui.upload_logo')}</span>
-                    <span className="text-[10px] text-zinc-500">PNG, JPG, WebP</span>
+                    <Upload size={24} className="text-m3-primary" />
+                    <span className="text-xs font-bold text-m3-on-surface">{t('ui.upload_logo')}</span>
+                    <span className="text-xs text-m3-on-surface-variant">PNG, JPG, WebP</span>
                   </button>
                 )}
 
                 {/* Scale Slider */}
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
-                    <label htmlFor="image-scale" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 uppercase tracking-wider">
-                      <Maximize size={14} /> {t('ui.image_scale')}
+                    <label htmlFor="image-scale" className="text-xs font-bold text-m3-on-surface-variant flex items-center gap-1.5 uppercase tracking-wider">
+                      <Maximize size={14} className="text-m3-primary" /> {t('ui.image_scale')}
                     </label>
-                    <span className="text-xs font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded">{imageScale}%</span>
+                    <span className="text-xs font-mono tabular-nums font-bold text-m3-on-primary-container bg-m3-primary-container px-2.5 py-0.5 rounded-full">{imageScale}%</span>
                   </div>
-                  <input 
-                    id="image-scale" 
-                    type="range" 
-                    min="10" 
-                    max="100" 
-                    value={imageScale} 
-                    onChange={(e) => setImageScale(parseInt(e.target.value))} 
-                    className="w-full accent-zinc-900 dark:accent-zinc-100 cursor-pointer" 
+                  <input
+                    id="image-scale"
+                    type="range"
+                    min="10"
+                    max="100"
+                    value={imageScale}
+                    aria-valuetext={`${imageScale}%`}
+                    onChange={(e) => setImageScale(parseInt(e.target.value))}
+                    className="w-full accent-m3-primary cursor-pointer"
                   />
                 </div>
               </div>
             )}
 
             {/* 3. LAYOUT MODE: SINGLE VS TILED (MOSAIC) */}
-            <div className="space-y-4 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-              <div className="flex justify-between items-center">
-                <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
-                  <Grid3X3 size={14} /> {t('ui.watermark_layout_single')} / {t('ui.watermark_layout_tiled')}
-                </label>
-                <div className="flex p-0.5 bg-zinc-100 dark:bg-zinc-800 rounded-lg">
+            <div className="space-y-4 pt-3 border-t border-m3-outline-variant/40">
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <span
+                  id="layout-mode-label"
+                  className="text-xs font-bold text-m3-on-surface-variant uppercase tracking-wider flex items-center gap-1.5"
+                >
+                  <Grid3X3 size={14} className="text-m3-primary" /> {t('ui.watermark_layout')}
+                </span>
+                <div
+                  className="flex p-1 bg-m3-surface-high rounded-full"
+                  role="radiogroup"
+                  aria-labelledby="layout-mode-label"
+                >
                   <button
                     type="button"
+                    role="radio"
+                    aria-checked={layoutMode === 'single'}
                     onClick={() => setLayoutMode('single')}
-                    className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all ${
-                      layoutMode === 'single'
-                        ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-2xs'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900'
-                    }`}
+                    className={`min-h-[36px] px-3.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${layoutMode === 'single'
+                      ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                      : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+                      }`}
                   >
                     {t('ui.watermark_layout_single')}
                   </button>
                   <button
                     type="button"
+                    role="radio"
+                    aria-checked={layoutMode === 'tiled'}
                     onClick={() => setLayoutMode('tiled')}
-                    className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all ${
-                      layoutMode === 'tiled'
-                        ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-2xs'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900'
-                    }`}
+                    className={`min-h-[36px] px-3.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${layoutMode === 'tiled'
+                      ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                      : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+                      }`}
                   >
                     {t('ui.watermark_layout_tiled')}
                   </button>
@@ -1099,29 +1269,38 @@ function PdfWatermark({ lang = 'en' }: Props) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                   {/* 9-Grid Position Presets */}
                   <div className="space-y-2">
-                    <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider block">
+                    <span
+                      id="pos-grid-label"
+                      className="text-xs font-bold text-m3-on-surface-variant uppercase tracking-wider block"
+                    >
                       {t('ui.position_grid')}
                     </span>
-                    <div className="grid grid-cols-3 gap-1.5 w-36 aspect-square p-1.5 bg-zinc-100 dark:bg-zinc-800/70 border border-zinc-200 dark:border-zinc-700 rounded-xl">
+                    <div
+                      className="grid grid-cols-3 gap-1.5 w-40 aspect-square p-1.5 bg-m3-surface-high rounded-2xl"
+                      role="radiogroup"
+                      aria-labelledby="pos-grid-label"
+                    >
                       {POSITION_PRESETS.map((preset) => {
                         const isMatch = posX === preset.posX && posY === preset.posY;
+                        const label = t(preset.labelKey) || preset.nameKey;
                         return (
                           <button
                             key={preset.id}
                             type="button"
+                            role="radio"
+                            aria-checked={isMatch}
                             onClick={() => {
                               setPosX(preset.posX);
                               setPosY(preset.posY);
                             }}
-                            title={preset.nameKey}
-                            aria-label={preset.nameKey}
-                            className={`rounded-md transition-all flex items-center justify-center ${
-                              isMatch
-                                ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-2xs'
-                                : 'bg-white dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-750 text-zinc-400'
-                            }`}
+                            title={label}
+                            aria-label={label}
+                            className={`min-w-[44px] min-h-[44px] rounded-xl transition-all flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${isMatch
+                              ? 'bg-m3-primary text-m3-on-primary'
+                              : 'bg-m3-surface-container hover:bg-m3-secondary-container text-m3-on-surface-variant'
+                              }`}
                           >
-                            <span className={`w-2 h-2 rounded-full ${isMatch ? 'bg-current' : 'bg-zinc-300 dark:bg-zinc-600'}`}></span>
+                            <span className={`w-2.5 h-2.5 rounded-full ${isMatch ? 'bg-current' : 'bg-m3-outline'}`}></span>
                           </button>
                         );
                       })}
@@ -1129,58 +1308,62 @@ function PdfWatermark({ lang = 'en' }: Props) {
                   </div>
 
                   {/* Manual X and Y Sliders */}
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     <div>
-                      <div className="flex justify-between items-center mb-1">
-                        <label htmlFor="pos-x" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 uppercase tracking-wider">
+                      <div className="flex justify-between items-center mb-1.5">
+                        <label htmlFor="pos-x" className="text-xs font-bold text-m3-on-surface-variant flex items-center gap-1.5 uppercase tracking-wider">
                           <Move size={14} /> {t('ui.horizontal')}
                         </label>
-                        <span className="text-xs font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded">{posX}%</span>
+                        <span className="text-xs font-mono tabular-nums font-bold text-m3-on-primary-container bg-m3-primary-container px-2.5 py-0.5 rounded-full">{posX}%</span>
                       </div>
-                      <input id="pos-x" type="range" min="0" max="100" value={posX} onChange={(e) => setPosX(parseInt(e.target.value))} className="w-full accent-zinc-900 dark:accent-zinc-100 cursor-pointer" />
+                      <input id="pos-x" type="range" min="0" max="100" value={posX} aria-valuetext={`${posX}%`} onChange={(e) => setPosX(parseInt(e.target.value))} className="w-full accent-m3-primary cursor-pointer" />
                     </div>
                     <div>
-                      <div className="flex justify-between items-center mb-1">
-                        <label htmlFor="pos-y" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 uppercase tracking-wider">
+                      <div className="flex justify-between items-center mb-1.5">
+                        <label htmlFor="pos-y" className="text-xs font-bold text-m3-on-surface-variant flex items-center gap-1.5 uppercase tracking-wider">
                           <Move size={14} /> {t('ui.vertical')}
                         </label>
-                        <span className="text-xs font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded">{posY}%</span>
+                        <span className="text-xs font-mono tabular-nums font-bold text-m3-on-primary-container bg-m3-primary-container px-2.5 py-0.5 rounded-full">{posY}%</span>
                       </div>
-                      <input id="pos-y" type="range" min="0" max="100" value={posY} onChange={(e) => setPosY(parseInt(e.target.value))} className="w-full accent-zinc-900 dark:accent-zinc-100 cursor-pointer" />
+                      <input id="pos-y" type="range" min="0" max="100" value={posY} aria-valuetext={`${posY}%`} onChange={(e) => setPosY(parseInt(e.target.value))} className="w-full accent-m3-primary cursor-pointer" />
                     </div>
                   </div>
                 </div>
               ) : (
                 /* TILED SPACING CONTROL */
                 <div>
-                  <div className="flex justify-between items-center mb-1">
-                    <label htmlFor="tile-spacing" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 uppercase tracking-wider">
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label htmlFor="tile-spacing" className="text-xs font-bold text-m3-on-surface-variant flex items-center gap-1.5 uppercase tracking-wider">
                       <Grid3X3 size={14} /> {t('ui.tile_spacing')}
                     </label>
-                    <span className="text-xs font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded">{tileSpacing}px</span>
+                    <span className="text-xs font-mono tabular-nums font-bold text-m3-on-primary-container bg-m3-primary-container px-2.5 py-0.5 rounded-full">{tileSpacing}px</span>
                   </div>
-                  <input id="tile-spacing" type="range" min="30" max="200" step="5" value={tileSpacing} onChange={(e) => setTileSpacing(parseInt(e.target.value))} className="w-full accent-zinc-900 dark:accent-zinc-100 cursor-pointer" />
+                  <input id="tile-spacing" type="range" min="30" max="200" step="5" value={tileSpacing} aria-valuetext={`${tileSpacing}px`} onChange={(e) => setTileSpacing(parseInt(e.target.value))} className="w-full accent-m3-primary cursor-pointer" />
                 </div>
               )}
             </div>
 
             {/* 4. ROTATION & FONT SIZE / SCALE */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-              <div className="space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-3 border-t border-m3-outline-variant/40">
+              <div className="space-y-2.5">
                 <div className="flex justify-between items-center mb-1">
-                  <label htmlFor="rotation-slider" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 uppercase tracking-wider">
+                  <label htmlFor="rotation-slider" className="text-xs font-bold text-m3-on-surface-variant flex items-center gap-1.5 uppercase tracking-wider">
                     <RotateCw size={14} /> {t('ui.rotation')}
                   </label>
-                  <span className="text-xs font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded">{rotation}°</span>
+                  <span className="text-xs font-mono tabular-nums font-bold text-m3-on-primary-container bg-m3-primary-container px-2.5 py-0.5 rounded-full">{rotation}°</span>
                 </div>
-                <input id="rotation-slider" type="range" min="0" max="360" value={rotation} onChange={(e) => setRotation(parseInt(e.target.value))} className="w-full accent-zinc-900 dark:accent-zinc-100 cursor-pointer" />
-                <div className="flex gap-1.5">
+                <input id="rotation-slider" type="range" min="0" max="360" value={rotation} aria-valuetext={`${rotation}°`} onChange={(e) => setRotation(parseInt(e.target.value))} className="w-full accent-m3-primary cursor-pointer" />
+                <div className="grid grid-cols-4 gap-1.5 pt-1">
                   {[0, 45, 90, 315].map((deg) => (
                     <button
                       key={deg}
                       type="button"
+                      aria-pressed={rotation === deg}
                       onClick={() => setRotation(deg)}
-                      className="px-2 py-0.5 text-[10px] font-mono font-semibold bg-zinc-100 dark:bg-zinc-800 rounded hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300"
+                      className={`min-h-[36px] px-2 py-1 text-xs font-mono font-semibold rounded-full cursor-pointer transition-colors text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${rotation === deg
+                        ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                        : 'bg-m3-surface-high hover:bg-m3-secondary-container text-m3-on-surface-variant hover:text-m3-on-secondary-container'
+                        }`}
                     >
                       {deg === 315 ? '-45°' : `${deg}°`}
                     </button>
@@ -1190,54 +1373,63 @@ function PdfWatermark({ lang = 'en' }: Props) {
 
               {watermarkType === 'text' && (
                 <div>
-                  <div className="flex justify-between items-center mb-1">
-                    <label htmlFor="font-size-slider" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 uppercase tracking-wider">
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label htmlFor="font-size-slider" className="text-xs font-bold text-m3-on-surface-variant flex items-center gap-1.5 uppercase tracking-wider">
                       <Maximize size={14} /> {t('ui.font_size')}
                     </label>
-                    <span className="text-xs font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded">{fontSize}px</span>
+                    <span className="text-xs font-mono tabular-nums font-bold text-m3-on-primary-container bg-m3-primary-container px-2.5 py-0.5 rounded-full">{fontSize}px</span>
                   </div>
-                  <input id="font-size-slider" type="range" min="12" max="150" value={fontSize} onChange={(e) => setFontSize(parseInt(e.target.value))} className="w-full accent-zinc-900 dark:accent-zinc-100 cursor-pointer" />
+                  <input id="font-size-slider" type="range" min="12" max="150" value={fontSize} aria-valuetext={`${fontSize}px`} onChange={(e) => setFontSize(parseInt(e.target.value))} className="w-full accent-m3-primary cursor-pointer" />
                 </div>
               )}
             </div>
 
             {/* 5. OPACITY & LAYER ORDER */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-3 border-t border-m3-outline-variant/40">
               <div>
-                <div className="flex justify-between items-center mb-1">
-                  <label htmlFor="opacity-slider" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 uppercase tracking-wider">
+                <div className="flex justify-between items-center mb-1.5">
+                  <label htmlFor="opacity-slider" className="text-xs font-bold text-m3-on-surface-variant flex items-center gap-1.5 uppercase tracking-wider">
                     <Shield size={14} /> {t('ui.opacity')}
                   </label>
-                  <span className="text-xs font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded">{Math.round(opacity * 100)}%</span>
+                  <span className="text-xs font-mono tabular-nums font-bold text-m3-on-primary-container bg-m3-primary-container px-2.5 py-0.5 rounded-full">{Math.round(opacity * 100)}%</span>
                 </div>
-                <input id="opacity-slider" type="range" min="0.05" max="1" step="0.05" value={opacity} onChange={(e) => setOpacity(parseFloat(e.target.value))} className="w-full accent-zinc-900 dark:accent-zinc-100 cursor-pointer" />
+                <input id="opacity-slider" type="range" min="0.05" max="1" step="0.05" value={opacity} aria-valuetext={`${Math.round(opacity * 100)}%`} onChange={(e) => setOpacity(parseFloat(e.target.value))} className="w-full accent-m3-primary cursor-pointer" />
               </div>
 
               {/* Layer Order (Over vs Behind) */}
               <div>
-                <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 uppercase tracking-wider mb-2">
+                <span
+                  id="layer-order-label"
+                  className="text-xs font-bold text-m3-on-surface-variant flex items-center gap-1.5 uppercase tracking-wider mb-2"
+                >
                   <Layers size={14} /> {t('ui.layer_order')}
-                </label>
-                <div className="grid grid-cols-2 gap-2">
+                </span>
+                <div
+                  className="grid grid-cols-2 gap-2"
+                  role="radiogroup"
+                  aria-labelledby="layer-order-label"
+                >
                   <button
                     type="button"
+                    role="radio"
+                    aria-checked={layerOrder === 'over'}
                     onClick={() => setLayerOrder('over')}
-                    className={`py-2 px-3 rounded-lg border text-xs font-bold transition-all ${
-                      layerOrder === 'over'
-                        ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
-                        : 'border-zinc-200 dark:border-zinc-700 text-zinc-500 hover:bg-zinc-50'
-                    }`}
+                    className={`min-h-[40px] py-2 px-3 rounded-full text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${layerOrder === 'over'
+                      ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                      : 'bg-m3-surface-high text-m3-on-surface-variant hover:text-m3-on-surface'
+                      }`}
                   >
                     {t('ui.layer_over')}
                   </button>
                   <button
                     type="button"
+                    role="radio"
+                    aria-checked={layerOrder === 'behind'}
                     onClick={() => setLayerOrder('behind')}
-                    className={`py-2 px-3 rounded-lg border text-xs font-bold transition-all ${
-                      layerOrder === 'behind'
-                        ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
-                        : 'border-zinc-200 dark:border-zinc-700 text-zinc-500 hover:bg-zinc-50'
-                    }`}
+                    className={`min-h-[40px] py-2 px-3 rounded-full text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${layerOrder === 'behind'
+                      ? 'bg-m3-secondary-container text-m3-on-secondary-container'
+                      : 'bg-m3-surface-high text-m3-on-surface-variant hover:text-m3-on-surface'
+                      }`}
                   >
                     {t('ui.layer_behind')}
                   </button>
@@ -1246,17 +1438,24 @@ function PdfWatermark({ lang = 'en' }: Props) {
             </div>
 
             {/* 6. TARGET PAGES CONFIG */}
-            <div className="space-y-3 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-              <div className="flex justify-between items-center">
-                <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider">
+            <div className="space-y-3 pt-3 border-t border-m3-outline-variant/40">
+              <div className="flex justify-between items-center gap-2">
+                <span
+                  id="target-pages-label"
+                  className="text-xs font-bold text-m3-on-surface-variant uppercase tracking-wider"
+                >
                   {t('ui.target_pages')}
-                </label>
-                <span className="text-[11px] font-semibold text-zinc-500 font-mono">
+                </span>
+                <span className="text-xs font-semibold text-m3-on-surface-variant font-mono tabular-nums">
                   {targetPagesCount} / {totalPages} {t('ui.target_count_summary')}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              <div
+                className="grid grid-cols-2 md:grid-cols-4 gap-2"
+                role="radiogroup"
+                aria-labelledby="target-pages-label"
+              >
                 {[
                   { id: 'all', labelKey: 'ui.target_all' },
                   { id: 'first', labelKey: 'ui.target_first' },
@@ -1266,12 +1465,13 @@ function PdfWatermark({ lang = 'en' }: Props) {
                   <button
                     key={item.id}
                     type="button"
+                    role="radio"
+                    aria-checked={pageTargetMode === item.id}
                     onClick={() => setPageTargetMode(item.id as PageTargetMode)}
-                    className={`py-2 px-2.5 rounded-lg border text-xs font-semibold text-center transition-all ${
-                      pageTargetMode === item.id
-                        ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-50 dark:bg-zinc-800 font-bold text-zinc-900 dark:text-zinc-100'
-                        : 'border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50'
-                    }`}
+                    className={`min-h-[40px] py-2 px-2.5 rounded-full text-xs font-semibold text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${pageTargetMode === item.id
+                      ? 'bg-m3-secondary-container font-bold text-m3-on-secondary-container'
+                      : 'bg-m3-surface-high text-m3-on-surface-variant hover:text-m3-on-surface'
+                      }`}
                   >
                     {t(item.labelKey)}
                   </button>
@@ -1285,33 +1485,32 @@ function PdfWatermark({ lang = 'en' }: Props) {
                     value={customPageRange}
                     onChange={(e) => setCustomPageRange(e.target.value)}
                     placeholder={t('ui.target_custom_hint')}
-                    className="w-full px-3.5 py-2 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs font-mono font-medium rounded-lg text-zinc-900 dark:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900"
+                    aria-label={t('ui.target_custom')}
+                    className="tool-input rounded-full text-xs font-mono font-medium py-2.5"
                   />
                 </div>
               )}
             </div>
 
             {/* ACTION BUTTONS */}
-            <div className="pt-4 space-y-2.5 border-t border-zinc-200 dark:border-zinc-800">
-              <button 
+            <div className="pt-4 space-y-2.5 border-t border-m3-outline-variant/40">
+              <button
                 type="button"
                 onClick={applyWatermark}
                 disabled={isProcessing || (watermarkType === 'text' && !watermarkText) || (watermarkType === 'image' && !imageWatermark)}
-                className="w-full py-3.5 px-6 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-zinc-800 dark:hover:bg-white transition-all shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 disabled:opacity-50"
+                className="tool-button-primary w-full min-h-[48px] py-3.5 px-6 flex items-center justify-center gap-2 text-sm font-bold shadow-xs hover:shadow-sm"
               >
                 {isProcessing ? <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin"></div> : <Stamp size={18} />}
-                {t('ui.apply_download')}
+                <span>{isProcessing ? t('ui.saving_pdf') : t('ui.apply_download')}</span>
               </button>
-              <button 
+              <button
                 type="button"
-                onClick={() => {
-                  setFile(null);
-                  pageCacheRef.current.clear();
-                  pdfDocRef.current = null;
-                }} 
-                className="w-full py-3 px-6 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-700 rounded-lg font-bold hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
+                onClick={handleReset}
+                disabled={isProcessing}
+                className="tool-button-secondary w-full min-h-[44px] py-3 px-6 flex items-center justify-center gap-2 text-sm"
               >
-                {t('ui.change_pdf')}
+                <RotateCcw size={16} />
+                <span>{t('ui.change_pdf')}</span>
               </button>
             </div>
           </div>

@@ -1,24 +1,23 @@
 ---
-title: "Panduan Encoder Decoder URL"
-description: "Enkode atau dekode URL dengan aman untuk digunakan dalam aplikasi web dan permintaan API."
+title: "Panduan Encoder dan Decoder URL"
+description: "Enkode serta dekode URL lengkap maupun parameter kueri dengan standar percent-encoding di browser."
 category: "dev"
 toolId: "url-tool"
 ---
+Percent-encoding mengubah spasi, simbol khusus, dan karakter non-ASCII menjadi kode `%XX` agar tautan maupun parameter API aman dikirim lewat internet.
 
-Enkode URL, juga dikenal sebagai persen-enkode, mengonversi karakter khusus dalam URL ke format yang dapat ditransmisikan dengan aman melalui internet.
+### Mode Komponen vs URL Utuh
+
+- **Komponen (`encodeURIComponent`)** mengenkode pemisah URL (`/`, `?`, `&`, `=`, `:`), cocok untuk mengamankan nilai parameter kueri atau tautan redirect.
+- **URL Utuh (`encodeURI`)** mempertahankan skema `https://`, domain, serta pembatas jalur sambil tetap mengenkode spasi dan huruf Unicode.
+- Aktifkan **Ubah + menjadi spasi** saat mendekode kueri formulir web (`application/x-www-form-urlencoded`) yang mewakili spasi dengan karakter `+`.
 
 ### Cara Menggunakan
 
-1. **Untuk mengenkode**: Ketik atau tempel URL dengan karakter khusus (spasi, simbol, dll.) dan versi terenkode akan muncul.
-2. **Untuk mendekode**: Tempel URL yang telah dienkode untuk melihat versi yang dapat dibaca manusia.
-3. **Salin**: Ambil hasilnya untuk digunakan dalam aplikasi Anda.
-
-### Kasus Penggunaan Umum
-
-- Menyiapkan parameter kueri untuk panggilan API
-- Menangani URL pengalihan yang kompleks
-- Mengenkode karakter non-ASCII untuk penggunaan web
+1. Pilih mode **Komponen** atau **URL Utuh**, atau klik **Contoh** untuk memuat tautan uji coba.
+2. Ketik atau tempel teks di panel kiri untuk menghasilkan format tersandi, atau tempel URL tersandi di panel kanan untuk langsung mendekodekannya.
+3. Klik **Salin Teks URL** atau **Salin URL Tersandi** untuk menyalin hasil secara cepat.
 
 ### Privasi
 
-Semua enkode dan dekode URL dilakukan secara lokal di peramban Anda. Data Anda tidak pernah meninggalkan perangkat Anda.
+Seluruh proses penyandian dan dekode berjalan lokal di memori browser Anda tanpa mengunggah data ke server.

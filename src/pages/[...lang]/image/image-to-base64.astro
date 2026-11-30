@@ -1,0 +1,20 @@
+---
+import { getI18nPaths } from '../../../lib/routing';
+export const getStaticPaths = getI18nPaths;
+const { lang: langParam } = Astro.params;
+const lang = (langParam || 'en') as string;
+
+import ToolLayout from '../../../layouts/ToolLayout.astro';
+import ImageToBase64 from '../../../components/tools/ImageToBase64';
+import { useTranslations } from '../../../lib/i18n';
+const t = useTranslations(lang);
+---
+
+<ToolLayout
+	title={t('tool.image-to-base64.title')}
+	description={t('tool.image-to-base64.desc')}
+	category="image"
+	toolId="image-to-base64"
+>
+	<ImageToBase64 client:only="react" lang={lang} />
+</ToolLayout>

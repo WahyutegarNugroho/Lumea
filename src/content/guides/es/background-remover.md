@@ -9,7 +9,7 @@ Eliminar fondos de fotos es esencial para fotografía de producto, fotos de perf
 
 ### Cómo Funciona
 
-Lumea utiliza el modelo MediaPipe Selfie Segmentation para identificar al sujeto en su foto. El procesamiento se ejecuta en la GPU o CPU de su dispositivo sin transferencias a servidores externos.
+Lumea utiliza el modelo de segmentación AI RMBG-1.4 directamente mediante WebAssembly en un Web Worker del navegador sin transferencias a servidores externos.
 
 ### Cómo Usarlo
 

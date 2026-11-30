@@ -1,18 +1,23 @@
 ---
 title: "Online Code Formatter and Beautifier"
-description: "Format HTML, CSS, and JavaScript code instantly using the Prettier engine."
+description: "Format JavaScript, JSON, HTML, and CSS/SCSS code directly in your browser with Prettier."
 category: "dev"
 toolId: "code-formatter"
 ---
-Clean, well-formatted code is easier to read, debug, and maintain. Lumea Code Formatter uses Prettier to beautify your source code instantly.
+Turn dense or minified source files into consistent, readable code directly inside your browser using the Prettier standalone engine.
+
+### Supported Languages
+
+- JavaScript modules, functions, and JSON payloads (automatically detected when valid JSON is pasted).
+- HTML templates, attributes, and nested markup.
+- CSS and SCSS stylesheets.
 
 ### How to Use
 
-1. **Paste your code**: Paste unformatted or minified source code into the editor.
-2. **Choose language**: Select JavaScript, HTML, or CSS to apply correct formatting rules.
-3. **Beautify**: Click "Beautify Code" to transform your code into a clean, readable format.
-4. **Copy**: Use the copy button to grab the formatted result.
+1. Select the language mode (`JavaScript / JSON`, `HTML`, or `CSS / SCSS`) and choose `2 Spaces` or `4 Spaces` indentation.
+2. Paste your source code into the editor, or click **Sample** to load an unformatted snippet.
+3. Click **Format Code** to run Prettier locally, then copy or download the output file.
 
 ### Privacy
 
-Your code never leaves your computer. Prettier runs directly in your browser to format your source code locally.
+All parsing and code formatting happen locally in your browser memory. Your source code is never sent to any remote server.

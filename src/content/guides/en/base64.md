@@ -1,24 +1,23 @@
 ---
 title: "Base64 Encoder Decoder Guide"
-description: "Encode or decode Base64 strings instantly in your browser."
+description: "Encode or decode standard and URL-safe Base64 UTF-8 strings directly inside your browser."
 category: "dev"
 toolId: "base64"
 ---
-
-Base64 is a binary-to-text encoding scheme that represents binary data in an ASCII string format. It is commonly used for embedding images in HTML, transmitting data in APIs, and storing complex data in text formats.
+Base64 encodes UTF-8 text or binary bytes into ASCII characters so structured payloads can travel safely through URLs, JSON fields, and HTTP headers.
 
 ### How to Use
 
-1. **Encode**: Enter normal text in the input field, and the Base64 encoded version appears automatically.
-2. **Decode**: Paste Base64 encoded text, and the decoded original text appears instantly.
-3. **Copy**: Use the copy button to grab either the encoded or decoded result.
+1. Type or paste plain UTF-8 text in **Normal Text** to generate Base64 on the right, or click **Sample** to load an example.
+2. Paste an existing Base64 string in **Base64 Encoded** to decode it back into readable text right away.
+3. Toggle **URL-Safe Base64** whenever you need `-` and `_` instead of `+` and `/` without `=` padding (such as JWT segments or query parameters).
 
 ### Common Uses
 
-- Embedding images as data URIs in HTML and CSS
-- Encoding binary data for API requests
-- Storing complex data in JSON strings
+- Embedding small SVG or image data URIs inside HTML and CSS
+- Sending UTF-8 tokens or credentials safely across API headers
+- Encoding multi-line configuration snippets inside JSON payloads
 
 ### Privacy
 
-All conversions happen in your browser. No data is sent to any server.
+All encoding and decoding happen inside your browser memory. Nothing is ever sent to a server.

@@ -1,29 +1,23 @@
 ---
 title: "UUID v4 Generator Guide"
-description: "Generate cryptographically random UUID v4 identifiers for databases, APIs, and distributed systems."
+description: "Generate cryptographically random RFC 4122 UUID v4 identifiers for databases, APIs, and distributed systems."
 category: "dev"
 toolId: "uuid-generator"
 ---
-A Universally Unique Identifier (UUID) is a 128-bit number used to uniquely identify information in computer systems. Version 4 UUIDs are based on random numbers.
+A Universally Unique Identifier (UUID) is a 128-bit identifier formatted as 32 hexadecimal digits. Version 4 UUIDs rely on cryptographic randomness so services can generate collision-free keys independently.
 
-### Features
+### Formatting Options
 
-- Generate single or batch UUID v4 identifiers
-- Copy all generated UUIDs at once
-- Follows RFC 4122 standards
+- **Uppercase (`A-F`)** converts hexadecimal letters cleanly when matching uppercase schema conventions.
+- **Include Hyphens (`-`)** keeps standard `8-4-4-4-12` grouping, or turns hyphens off for compact 32-character tokens.
+- **JSON Array** wraps the generated batch into valid JSON ready for mock fixtures or API request bodies.
 
 ### How to Use
 
-1. Set the quantity of UUIDs you need.
-2. Click "Generate UUIDs" to create them.
-3. Use "Copy All" to copy all generated UUIDs to your clipboard.
-
-### Why UUIDs?
-
-- Unique across space and time (no central coordination needed)
-- Ideal for database primary keys
-- Perfect for distributed system identifiers
+1. Enter any quantity from `1` to `100` (or pick a quick preset like `5`, `10`, `25`, or `50`).
+2. Toggle uppercase, hyphens, or JSON Array formatting as needed.
+3. Click **Generate UUIDs** to refresh the batch, then copy all identifiers or download them as `.txt`.
 
 ### Privacy
 
-All UUIDs are generated locally using cryptographically strong randomness. No data is sent anywhere.
+All UUIDs are generated locally via `crypto.getRandomValues()` in browser memory. Nothing is sent or stored remotely.

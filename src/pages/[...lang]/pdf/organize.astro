@@ -16,5 +16,5 @@ const t = useTranslations(lang);
 	category="pdf"
 	toolId="organize"
 >
-	<PdfOrganizer client:load lang={lang} />
+	<PdfOrganizer client:only="react" lang={lang} />
 </ToolLayout>

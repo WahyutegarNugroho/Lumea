@@ -1,21 +1,19 @@
 ---
 title: "Generating Cryptographically Secure Passwords"
-description: "Why Math.random() is not enough and how Lumea ensures your passwords are truly secure."
+description: "Why Web Crypto randomness and unbiased sampling matter for strong, unpredictable passwords."
 category: "dev"
 toolId: "password-generator"
 ---
+Strong passwords rely on unpredictability. A password that looks random to a person can still be weak if a website picks characters with `Math.random()`.
 
-In the world of cybersecurity, randomness is everything. A password that "looks" random to a human might be easily guessable by a computer if the randomness source is weak.
+### Why Web Crypto API Matters
 
-### The Problem with Standard Tools
-Many websites use `Math.random()` to generate passwords. This is a pseudo-random number generator (PRNG) that is not designed for security. It can be predictable under certain conditions.
+Lumea uses `crypto.getRandomValues()` from the browser **Web Crypto API** paired with rejection sampling so every enabled character has an equal probability with zero modulo bias. Every password also guarantees at least one character from each enabled set before cryptographic shuffling.
 
-### The Lumea Solution
-We use the **Web Crypto API**'s `crypto.getRandomValues()` method. This is a cryptographically strong source of randomness provided by your browser. It's the same technology used for digital signatures and encryption.
+### Live Entropy Calculation
 
-### Tips for Strong Passwords
-- **Length**: Use at least 16 characters.
-- **Complexity**: Include numbers and symbols.
-- **Uniqueness**: Never reuse a password across different sites.
+Password strength is measured in entropy bits using length and active character pool size. Aim for **16 or more characters** combining uppercase letters, lowercase letters, digits, and symbols (typically 96+ bits of entropy). You can also hide ambiguous lookalike characters (`0`, `O`, `o`, `1`, `l`, `I`) when reading passwords aloud or typing manually.
 
-Our generator allows you to customize all these factors and gives you a secure string instantly, without ever sending that string to a server.
+### Privacy
+
+All randomness generation runs purely inside your browser memory. Passwords are never logged, transmitted, or stored by Lumea.

@@ -46,8 +46,6 @@ export function InstallPwaButton({ className, variant = 'compact' }: InstallPwaB
     };
     window.addEventListener('appinstalled', handleAppInstalled);
 
-    // Fallback: show button for PWA-capable browsers that don't fire
-    // beforeinstallprompt (Firefox, Safari, etc.)
     const timeout = setTimeout(() => {
       if (!promptReceivedRef.current && 'serviceWorker' in navigator) {
         setIsInstallable(true);
@@ -69,7 +67,7 @@ export function InstallPwaButton({ className, variant = 'compact' }: InstallPwaB
       setIsInstallable(false);
     } else {
       toast(
-        'Open browser menu → "Install Lumea App" or "Add to Home Screen"',
+        'Open browser menu -> "Install Lumea App" or "Add to Home Screen"',
         { icon: 'ℹ️', duration: 5000 }
       );
     }
@@ -81,10 +79,13 @@ export function InstallPwaButton({ className, variant = 'compact' }: InstallPwaB
     return (
       <button
         onClick={handleInstallClick}
-        className={className || "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 border border-zinc-200/80 dark:border-zinc-700/80 font-medium text-xs transition-colors cursor-pointer"}
+        className={
+          className ||
+          'inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] rounded-full bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-95 dark:hover:brightness-110 font-semibold text-xs transition-all duration-200 ease-m3 cursor-pointer'
+        }
         title="Install Lumea App"
       >
-        <Download size={13} />
+        <Download size={14} />
         <span>Install App</span>
       </button>
     );
@@ -93,10 +94,13 @@ export function InstallPwaButton({ className, variant = 'compact' }: InstallPwaB
   return (
     <button
       onClick={handleInstallClick}
-      className={className || "inline-flex items-center gap-2 px-4 py-2 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-medium text-xs transition-all hover:bg-zinc-800 dark:hover:bg-white cursor-pointer"}
+      className={
+        className ||
+        'inline-flex items-center gap-2 px-5 py-2.5 min-h-[40px] bg-m3-primary text-m3-on-primary hover:opacity-92 rounded-full font-semibold text-xs transition-all duration-200 ease-m3 cursor-pointer'
+      }
       title="Install Lumea App"
     >
-      <Download size={14} />
+      <Download size={15} />
       <span>Install App</span>
     </button>
   );

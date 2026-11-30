@@ -290,43 +290,43 @@ function PdfMerge({ lang = 'en' }: Props) {
       ) : (
         <div className="space-y-6">
           {/* Main List Container */}
-          <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 sm:p-6 transition-colors">
+          <div className="bg-m3-surface-container rounded-[28px] p-4 sm:p-6 transition-colors">
             {/* Header Toolbar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-zinc-200/80 dark:border-zinc-800">
-              <div className="flex items-center gap-2">
-                <FileText size={18} className="text-zinc-700 dark:text-zinc-300" />
-                <h3 className="font-bold text-zinc-900 dark:text-zinc-50 text-base">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-m3-outline-variant/40">
+              <div className="flex items-center gap-2.5">
+                <FileText size={18} className="text-m3-primary" />
+                <h3 className="font-bold text-m3-on-surface text-base font-outfit">
                   {t('tool.merge.title')}
                 </h3>
-                <span className="font-mono tabular-nums text-xs font-semibold px-2 py-0.5 rounded-md bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                <span className="tabular-nums text-xs font-semibold px-3 py-0.5 rounded-full bg-m3-primary-container text-m3-on-primary-container">
                   {items.length} {t('ui.files') || 'files'}
                 </span>
               </div>
 
               {/* Sorting Presets (Fitur D) */}
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={sortAlphaAsc}
-                  className="px-2.5 py-1 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 rounded-md transition-colors flex items-center gap-1 cursor-pointer border border-zinc-200/60 dark:border-zinc-700/60"
+                  className="px-3.5 py-1.5 text-xs font-semibold text-m3-on-surface-variant hover:text-m3-on-surface bg-m3-surface-low hover:bg-m3-surface-high rounded-full transition-colors flex items-center gap-1.5 cursor-pointer"
                   title={t('ui.sort_az')}
                 >
                   <ArrowDownAZ size={13} />
-                  <span>A–Z</span>
+                  <span>A-Z</span>
                 </button>
                 <button
                   type="button"
                   onClick={sortAlphaDesc}
-                  className="px-2.5 py-1 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 rounded-md transition-colors flex items-center gap-1 cursor-pointer border border-zinc-200/60 dark:border-zinc-700/60"
+                  className="px-3.5 py-1.5 text-xs font-semibold text-m3-on-surface-variant hover:text-m3-on-surface bg-m3-surface-low hover:bg-m3-surface-high rounded-full transition-colors flex items-center gap-1.5 cursor-pointer"
                   title={t('ui.sort_za')}
                 >
                   <ArrowUpZA size={13} />
-                  <span>Z–A</span>
+                  <span>Z-A</span>
                 </button>
                 <button
                   type="button"
                   onClick={reverseOrder}
-                  className="px-2.5 py-1 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 rounded-md transition-colors flex items-center gap-1 cursor-pointer border border-zinc-200/60 dark:border-zinc-700/60"
+                  className="px-3.5 py-1.5 text-xs font-semibold text-m3-on-surface-variant hover:text-m3-on-surface bg-m3-surface-low hover:bg-m3-surface-high rounded-full transition-colors flex items-center gap-1.5 cursor-pointer"
                   title={t('ui.reverse_order')}
                 >
                   <ArrowUpDown size={13} />
@@ -350,25 +350,25 @@ function PdfMerge({ lang = 'en' }: Props) {
                     onDragLeave={() => handleDragLeave(index)}
                     onDrop={(e) => handleDrop(index, e)}
                     onDragEnd={handleDragEnd}
-                    className={`flex flex-col sm:flex-row sm:items-center gap-3.5 bg-white dark:bg-zinc-900 p-3 sm:p-4 rounded-xl border transition-all duration-150 select-none ${
+                    className={`flex flex-col sm:flex-row sm:items-center gap-3.5 bg-m3-surface-lowest dark:bg-m3-surface-high p-3.5 sm:p-4 rounded-[20px] border transition-all duration-150 select-none ${
                       draggedIndex === index
-                        ? 'opacity-40 scale-95 border-dashed border-zinc-400 dark:border-zinc-600'
+                        ? 'opacity-40 scale-95 border-dashed border-m3-primary'
                         : dragOverIndex === index
-                        ? 'ring-2 ring-zinc-900 dark:ring-zinc-100 border-transparent shadow-lg scale-[1.01]'
-                        : 'border-zinc-200/80 dark:border-zinc-800 shadow-2xs hover:border-zinc-300 dark:hover:border-zinc-700'
+                        ? 'ring-2 ring-m3-primary border-transparent shadow-md scale-[1.01]'
+                        : 'border-transparent hover:border-m3-outline-variant/60'
                     }`}
                   >
                     {/* Left: Drag Handle & Thumbnail Cover (Fitur B) */}
                     <div className="flex items-center gap-2.5 shrink-0">
                       <div 
-                        className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 cursor-grab active:cursor-grabbing p-1"
+                        className="text-m3-on-surface-variant hover:text-m3-on-surface cursor-grab active:cursor-grabbing p-1"
                         title="Drag to reorder"
                       >
                         <GripVertical size={16} />
                       </div>
 
                       {/* Mini Cover Thumbnail */}
-                      <div className="w-10 h-13 sm:w-12 sm:h-16 rounded-md overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 flex items-center justify-center shrink-0 shadow-2xs">
+                      <div className="w-10 h-13 sm:w-12 sm:h-16 rounded-xl overflow-hidden bg-m3-surface-container flex items-center justify-center shrink-0">
                         {item.thumbnail ? (
                           <img
                             src={item.thumbnail}
@@ -377,7 +377,7 @@ function PdfMerge({ lang = 'en' }: Props) {
                             loading="lazy"
                           />
                         ) : (
-                          <FileText size={20} className="text-zinc-400" />
+                          <FileText size={20} className="text-m3-on-surface-variant" />
                         )}
                       </div>
                     </div>
@@ -385,26 +385,26 @@ function PdfMerge({ lang = 'en' }: Props) {
                     {/* Middle: File Meta Info */}
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container tabular-nums">
                           #{index + 1}
                         </span>
-                        <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 truncate" title={item.name}>
+                        <div className="text-sm font-semibold text-m3-on-surface truncate" title={item.name}>
                           {item.name}
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-zinc-500 dark:text-zinc-400">
-                        <span className="font-semibold text-zinc-700 dark:text-zinc-300">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-m3-on-surface-variant tabular-nums">
+                        <span className="font-semibold text-m3-on-surface">
                           {item.pageCount} {t('ui.pages')}
                         </span>
-                        <span>•</span>
+                        <span>·</span>
                         <span>{(item.size / 1024).toFixed(1)} KB</span>
                       </div>
                     </div>
 
                     {/* Fitur F: Page Range Filter Input */}
-                    <div className="flex items-center gap-2 shrink-0 bg-zinc-50 dark:bg-zinc-800/60 px-3 py-1.5 rounded-lg border border-zinc-200/70 dark:border-zinc-700/60">
-                      <label htmlFor={`range-${item.id}`} className="text-xs font-medium text-zinc-600 dark:text-zinc-300 whitespace-nowrap">
+                    <div className="flex items-center gap-2 shrink-0 bg-m3-surface-container px-3.5 py-1.5 rounded-full">
+                      <label htmlFor={`range-${item.id}`} className="text-xs font-medium text-m3-on-surface-variant whitespace-nowrap">
                         {t('ui.page_range_label')}
                       </label>
                       <input
@@ -413,14 +413,14 @@ function PdfMerge({ lang = 'en' }: Props) {
                         value={item.pageRange}
                         onChange={(e) => updatePageRange(item.id, e.target.value)}
                         placeholder="all or 1-3, 5"
-                        className={`w-28 sm:w-32 px-2 py-1 text-xs font-mono bg-white dark:bg-zinc-900 border rounded focus:outline-none focus:ring-1 ${
+                        className={`w-28 sm:w-32 px-3 py-1 text-xs font-mono bg-m3-surface-lowest dark:bg-m3-surface-low border rounded-full focus:outline-none focus:ring-2 ${
                           isOutOfRange
-                            ? 'border-rose-400 text-rose-600 focus:ring-rose-400'
-                            : 'border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:ring-zinc-900 dark:focus:ring-zinc-100'
+                            ? 'border-m3-error text-m3-error focus:ring-m3-error'
+                            : 'border-m3-outline-variant/50 text-m3-on-surface focus:ring-m3-primary'
                         }`}
                         title={t('ui.page_range_hint')}
                       />
-                      <span className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+                      <span className="text-[11px] tabular-nums text-m3-on-surface-variant">
                         ({targetIndices.length} pgs)
                       </span>
                     </div>
@@ -431,7 +431,7 @@ function PdfMerge({ lang = 'en' }: Props) {
                         type="button"
                         onClick={() => moveUp(index)}
                         disabled={index === 0}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-container disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer"
                         title={t('ui.move_up')}
                         aria-label={`${t('ui.move_up')} ${item.name}`}
                       >
@@ -442,7 +442,7 @@ function PdfMerge({ lang = 'en' }: Props) {
                         type="button"
                         onClick={() => moveDown(index)}
                         disabled={index === items.length - 1}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-20 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-container disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer"
                         title={t('ui.move_down')}
                         aria-label={`${t('ui.move_down')} ${item.name}`}
                       >
@@ -452,7 +452,7 @@ function PdfMerge({ lang = 'en' }: Props) {
                       <button
                         type="button"
                         onClick={() => removeItem(index)}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer ml-1"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:text-m3-on-error-container hover:bg-m3-error-container transition-colors cursor-pointer ml-1"
                         aria-label={t('ui.remove_file')}
                         title={t('ui.remove_file')}
                       >
@@ -469,40 +469,40 @@ function PdfMerge({ lang = 'en' }: Props) {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isProcessing}
-              className="w-full mt-4 py-3 border border-dashed border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-600 dark:text-zinc-300 font-semibold flex items-center justify-center gap-2 hover:border-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors text-sm cursor-pointer disabled:opacity-50"
+              className="w-full mt-4 py-3 border border-dashed border-m3-outline-variant hover:border-m3-primary rounded-full text-m3-on-surface font-semibold flex items-center justify-center gap-2 hover:bg-m3-primary-container/35 transition-colors text-sm cursor-pointer disabled:opacity-50"
             >
-              <Plus size={16} />
+              <Plus size={16} className="text-m3-primary" />
               <span>{t('ui.add_more_pdfs')}</span>
             </button>
           </div>
 
           {/* Fitur E: Telemetry Summary & Custom Output Filename Card */}
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 shadow-2xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-100 dark:border-zinc-800">
+          <div className="bg-m3-surface-container rounded-[28px] p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-m3-outline-variant/40">
               {/* Telemetry Metrics */}
               <div className="flex items-center gap-6 text-xs">
                 <div>
-                  <span className="text-zinc-500 dark:text-zinc-400 block uppercase font-mono tracking-wider text-[10px]">
+                  <span className="text-m3-on-surface-variant block uppercase tracking-wider text-[10px] font-semibold">
                     {t('ui.files') || 'Files'}
                   </span>
-                  <span className="font-bold font-mono text-sm sm:text-base text-zinc-900 dark:text-zinc-100">
+                  <span className="font-bold tabular-nums text-sm sm:text-base text-m3-on-surface">
                     {items.length}
                   </span>
                 </div>
-                <div className="border-l border-zinc-200 dark:border-zinc-800 pl-6">
-                  <span className="text-zinc-500 dark:text-zinc-400 block uppercase font-mono tracking-wider text-[10px]">
+                <div className="border-l border-m3-outline-variant/40 pl-6">
+                  <span className="text-m3-on-surface-variant block uppercase tracking-wider text-[10px] font-semibold">
                     {t('ui.total_pages_to_merge')}
                   </span>
-                  <span className="font-bold font-mono text-sm sm:text-base text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                  <span className="font-bold tabular-nums text-sm sm:text-base text-m3-tertiary flex items-center gap-1.5">
                     <FileCheck2 size={15} />
                     {totalIncludedPages} {t('ui.pages')}
                   </span>
                 </div>
-                <div className="border-l border-zinc-200 dark:border-zinc-800 pl-6 hidden md:block">
-                  <span className="text-zinc-500 dark:text-zinc-400 block uppercase font-mono tracking-wider text-[10px]">
+                <div className="border-l border-m3-outline-variant/40 pl-6 hidden md:block">
+                  <span className="text-m3-on-surface-variant block uppercase tracking-wider text-[10px] font-semibold">
                     Size
                   </span>
-                  <span className="font-bold font-mono text-sm sm:text-base text-zinc-900 dark:text-zinc-100">
+                  <span className="font-bold tabular-nums text-sm sm:text-base text-m3-on-surface">
                     {(totalInputBytes / (1024 * 1024)).toFixed(2)} MB
                   </span>
                 </div>
@@ -510,7 +510,7 @@ function PdfMerge({ lang = 'en' }: Props) {
 
               {/* Custom Filename Field */}
               <div className="flex items-center gap-2 max-w-sm w-full">
-                <label htmlFor="output-filename" className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
+                <label htmlFor="output-filename" className="text-xs font-semibold text-m3-on-surface-variant whitespace-nowrap">
                   {t('ui.output_filename')}:
                 </label>
                 <div className="relative flex-1">
@@ -520,7 +520,7 @@ function PdfMerge({ lang = 'en' }: Props) {
                     value={outputFilename}
                     onChange={(e) => setOutputFilename(e.target.value)}
                     placeholder="merged-document.pdf"
-                    className="w-full px-3 py-1.5 text-xs font-mono bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-zinc-100"
+                    className="w-full px-4 py-2 text-xs font-medium bg-m3-surface-high rounded-full text-m3-on-surface focus:outline-none focus:ring-2 focus:ring-m3-primary"
                   />
                 </div>
               </div>
@@ -528,10 +528,10 @@ function PdfMerge({ lang = 'en' }: Props) {
 
             {/* Action Buttons */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              <div className="text-xs font-medium text-m3-on-surface-variant">
                 {isProcessing && statusText && (
-                  <span className="animate-pulse flex items-center gap-2 text-zinc-700 dark:text-zinc-300 font-semibold">
-                    <div className="w-3.5 h-3.5 border-2 border-zinc-300 border-t-zinc-900 dark:border-zinc-600 dark:border-t-zinc-100 rounded-full animate-spin" />
+                  <span className="animate-pulse flex items-center gap-2 text-m3-on-surface font-semibold">
+                    <div className="w-3.5 h-3.5 border-2 border-m3-primary/30 border-t-m3-primary rounded-full animate-spin" />
                     {statusText}
                   </span>
                 )}
@@ -545,7 +545,7 @@ function PdfMerge({ lang = 'en' }: Props) {
                     setOutputFilename('');
                   }}
                   disabled={isProcessing}
-                  className="px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg font-semibold hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors text-xs cursor-pointer disabled:opacity-50"
+                  className="tool-button-secondary text-xs"
                 >
                   {t('ui.clear')}
                 </button>
@@ -554,10 +554,10 @@ function PdfMerge({ lang = 'en' }: Props) {
                   type="button"
                   onClick={mergePdfs}
                   disabled={items.length < 2 || totalIncludedPages === 0 || isProcessing}
-                  className="px-6 py-2.5 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-bold flex items-center gap-2 hover:bg-zinc-800 dark:hover:bg-white transition-all shadow-xs disabled:opacity-50 cursor-pointer text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
+                  className="tool-button-primary flex items-center gap-2 text-xs"
                 >
                   {isProcessing ? (
-                    <div className="w-4 h-4 border-2 border-zinc-300 border-t-zinc-900 dark:border-zinc-600 dark:border-t-zinc-100 rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-m3-on-primary/30 border-t-m3-on-primary rounded-full animate-spin" />
                   ) : (
                     <Download size={15} />
                   )}

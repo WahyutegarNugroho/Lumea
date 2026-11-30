@@ -1,24 +1,19 @@
 ---
 title: "Generación de Contraseñas Criptográficamente Seguras"
-description: "Por qué Math.random() no es suficiente y cómo Lumea garantiza que sus contraseñas sean verdaderamente seguras."
+description: "Por qué Web Crypto API sin sesgo de módulo garantiza contraseñas verdaderamente impredecibles."
 category: "dev"
 toolId: "password-generator"
 ---
+La seguridad de una contraseña depende de su impredecibilidad. Usar `Math.random()` genera valores predecibles que no son aptos para claves ni credenciales.
 
-En el mundo de la ciberseguridad, la aleatoriedad lo es todo. Una contraseña que "parece" aleatoria para un humano puede ser fácilmente adivinable por una computadora si la fuente de aleatoriedad es débil.
+### Aleatoriedad con Web Crypto API
 
-### El Problema con las Herramientas Estándar
+Lumea utiliza `crypto.getRandomValues()` mediante muestreo por rechazo (*rejection sampling*) para eliminar cualquier sesgo de módulo y asegurar distribución uniforme. Además, cada grupo de caracteres activo se incluye al menos una vez antes del mezclado criptográfico.
 
-Muchos sitios web utilizan `Math.random()` para generar contraseñas. Este es un generador de números pseudoaleatorios (PRNG) que no está diseñado para la seguridad. Puede ser predecible bajo ciertas condiciones.
+### Entropía Real en Tiempo Real
 
-### La Solución de Lumea
+La barra de seguridad calcula los **bits de entropía** reales según la longitud y el tamaño del conjunto de caracteres. Se recomienda usar **16 o más caracteres** combinando letras, números y símbolos, y excluir caracteres similares (`0`, `O`, `o`, `1`, `l`, `I`) cuando debas copiarlos visualmente.
 
-Utilizamos el método `crypto.getRandomValues()` de la **API Web Crypto**. Esta es una fuente de aleatoriedad criptográficamente sólida proporcionada por su navegador. Es la misma tecnología utilizada para firmas digitales y cifrado.
+### Privacidad
 
-### Consejos para Contraseñas Fuertes
-
-- **Longitud**: Utilice al menos 16 caracteres.
-- **Complejidad**: Incluya números y símbolos.
-- **Unicidad**: Nunca reutilice una contraseña en diferentes sitios.
-
-Nuestro generador le permite personalizar todos estos factores y le proporciona una cadena segura al instante, sin enviar esa cadena a ningún servidor.
+Toda la generación ocurre localmente en la memoria de tu navegador sin registros ni envíos a servidores.

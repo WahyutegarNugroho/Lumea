@@ -5,48 +5,79 @@ const lang = (Astro.currentLocale || 'en') as Locale;
 const t = useTranslations(lang);
 ---
 
-<div id="command-palette" class="fixed inset-0 z-[100] hidden overflow-y-auto p-4 sm:p-6 md:p-20" role="dialog" aria-modal="true">
-	<!-- Backdrop -->
-	<div id="palette-backdrop" class="fixed inset-0 bg-zinc-900/40 backdrop-blur-sm transition-opacity"></div>
+<div
+	id="command-palette"
+	class="fixed inset-0 z-[100] hidden overflow-y-auto p-4 sm:p-6 md:p-20"
+	role="dialog"
+	aria-modal="true"
+>
+	<!-- M3 Scrim -->
+	<div
+		id="palette-backdrop"
+		class="fixed inset-0 bg-black/45 transition-opacity duration-200 ease-m3"
+	>
+	</div>
 
-	<!-- Palette Panel -->
-	<div 
-	 class="relative mx-auto max-w-2xl transform divide-y divide-zinc-100 dark:divide-zinc-800 overflow-hidden rounded-2xl bg-white dark:bg-zinc-900 shadow-2xl ring-1 ring-black ring-opacity-5 transition-all"
+	<!-- M3 Search View Dialog (28px extra-large shape) -->
+	<div
+		id="palette-panel"
+		class="relative mx-auto max-w-2xl transform overflow-hidden rounded-[28px] bg-m3-surface-high text-m3-on-surface shadow-2xl transition-all duration-200 ease-m3"
 		data-translations={JSON.stringify(translations[lang])}
 		data-lang={lang}
 	>
-		<div class="relative">
-			<Search className="pointer-events-none absolute left-4 top-4 h-6 w-6 text-zinc-500 dark:text-zinc-400" />
-			<input 
+		<div class="relative flex items-center h-16 px-5 border-b border-m3-outline-variant/40">
+			<Search className="pointer-events-none h-5 w-5 text-m3-on-surface-variant shrink-0" />
+			<input
 				id="palette-input"
 				aria-label={t('search.placeholder')}
-				type="text" 
-			 class="h-14 w-full border-0 bg-transparent pl-12 pr-4 text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:ring-0 sm:text-sm" 
+				type="text"
+				class="h-full w-full border-0 bg-transparent px-3.5 text-m3-on-surface placeholder:text-m3-on-surface-variant focus:outline-none focus:ring-0 text-sm sm:text-base font-medium"
 				placeholder={t('search.placeholder')}
 				autocomplete="off"
+			/>
+			<button
+				type="button"
+				id="palette-close"
+				class="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full flex items-center justify-center bg-m3-surface-highest/70 text-m3-on-surface-variant hover:bg-m3-surface-highest hover:text-m3-on-surface transition-colors cursor-pointer"
+				aria-label={t('search.close')}
 			>
-			<button id="palette-close" class="absolute right-4 top-4 text-zinc-500 dark:text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors" aria-label={t('search.close')}>
-				<X size={20} />
+				<X size={17} />
 			</button>
 		</div>
 
 		<!-- Results -->
-		<div id="palette-results" class="max-h-96 overflow-y-auto p-2">
-			<!-- Injected via JS -->
+		<div id="palette-results" class="max-h-96 overflow-y-auto p-3 space-y-1">
 			<div id="empty-state" class="py-14 px-6 text-center sm:px-14">
-				<Search className="mx-auto h-10 w-10 text-zinc-400 dark:text-zinc-500" />
-				<p class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{t('search.placeholder')}</p>
+				<Search className="mx-auto h-10 w-10 text-m3-on-surface-variant/60" />
+				<p class="mt-3 text-sm text-m3-on-surface-variant">{t('search.placeholder')}</p>
 			</div>
 		</div>
 
-		<!-- Footer -->
-		<div class="flex items-center justify-between bg-zinc-50 dark:bg-zinc-950 px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">
+		<!-- Dialog Footer -->
+		<div
+			class="flex items-center justify-between bg-m3-surface-container px-5 py-3 text-xs text-m3-on-surface-variant border-t border-m3-outline-variant/30"
+		>
 			<div class="flex gap-4">
-				<span class="flex items-center gap-1.5"><kbd class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-1.5 py-0.5 rounded shadow-sm text-zinc-900 dark:text-zinc-50">↑↓</kbd> {t('search.nav')}</span>
-				<span class="flex items-center gap-1.5"><kbd class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-1.5 py-0.5 rounded shadow-sm text-zinc-900 dark:text-zinc-50"><CornerDownLeft size={10} /></kbd> {t('search.select')}</span>
+				<span class="flex items-center gap-1.5">
+					<kbd
+						class="bg-m3-surface-highest px-2 py-0.5 rounded-md text-m3-on-surface font-mono font-medium"
+						>↑↓</kbd
+					>
+					{t('search.nav')}
+				</span>
+				<span class="flex items-center gap-1.5">
+					<kbd class="bg-m3-surface-highest px-2 py-0.5 rounded-md text-m3-on-surface font-medium"
+						><CornerDownLeft size={11} /></kbd
+					>
+					{t('search.select')}
+				</span>
 			</div>
 			<div class="flex items-center gap-1.5">
-				<kbd class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-1.5 py-0.5 rounded shadow-sm text-zinc-900 dark:text-zinc-50">ESC</kbd> {t('search.close')}
+				<kbd
+					class="bg-m3-surface-highest px-2 py-0.5 rounded-md text-m3-on-surface font-mono font-medium"
+					>ESC</kbd
+				>
+				{t('search.close')}
 			</div>
 		</div>
 	</div>
@@ -57,31 +88,38 @@ const t = useTranslations(lang);
 
 	let isOpen = false;
 	let selectedIndex = -1;
-	let filteredTools: Array<{ id: string; title: string; description: string; href: string; category: string }> = [];
+	let filteredTools: Array<{
+		id: string;
+		title: string;
+		description: string;
+		href: string;
+		category: string;
+	}> = [];
 	let previousFocus: HTMLElement | null = null;
+	let globalKeyBound = false;
 
-	const palette = document.getElementById('command-palette');
-	const backdrop = document.getElementById('palette-backdrop');
-	const input = document.getElementById('palette-input') as HTMLInputElement;
-	const results = document.getElementById('palette-results');
-	const trigger = document.getElementById('search-trigger');
-	const closeBtn = document.getElementById('palette-close');
-	const emptyState = document.getElementById('empty-state');
-	const panel = document.querySelector('[data-translations]') as HTMLElement;
-	const tData = JSON.parse(panel?.dataset.translations || '{}');
-
-	function getFocusableElements(): HTMLElement[] {
-		if (!palette) return [];
+	function getRefs() {
+		const palette = document.getElementById('command-palette');
+		const backdrop = document.getElementById('palette-backdrop');
+		const input = document.getElementById('palette-input') as HTMLInputElement | null;
+		const results = document.getElementById('palette-results');
+		const closeBtn = document.getElementById('palette-close');
+		const emptyState = document.getElementById('empty-state');
+		const panel = document.getElementById('palette-panel');
+		return { palette, backdrop, input, results, closeBtn, emptyState, panel };
+	}
+	function getFocusableElements(palette: HTMLElement): HTMLElement[] {
 		return Array.from(
 			palette.querySelectorAll<HTMLElement>(
-				'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+				'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
 			)
 		);
 	}
 
 	function trapFocus(e: KeyboardEvent) {
+		const { palette } = getRefs();
 		if (e.key !== 'Tab' || !palette) return;
-		const focusable = getFocusableElements();
+		const focusable = getFocusableElements(palette);
 		if (focusable.length === 0) return;
 		const first = focusable[0];
 		const last = focusable[focusable.length - 1];
@@ -90,77 +128,9 @@ const t = useTranslations(lang);
 				e.preventDefault();
 				last.focus();
 			}
-		} else {
-			if (document.activeElement === last) {
-				e.preventDefault();
-				first.focus();
-			}
-		}
-	}
-
-	function togglePalette(open: boolean) {
-		isOpen = open;
-		if (palette) {
-			palette.classList.toggle('hidden', !open);
-			if (open) {
-				previousFocus = document.activeElement as HTMLElement;
-				input?.focus();
-				renderResults('');
-				palette.addEventListener('keydown', trapFocus);
-			} else {
-				palette.removeEventListener('keydown', trapFocus);
-				previousFocus?.focus();
-				previousFocus = null;
-			}
-		}
-	}
-
-	function renderResults(query: string) {
-		if (!results) return;
-
-		filteredTools = query 
-			? ALL_TOOLS.filter(tool => {
-				const localizedTitle = (tData[`tool.${tool.id}.title`] || tool.title).toLowerCase();
-				const localizedDesc = (tData[`tool.${tool.id}.desc`] || tool.description).toLowerCase();
-				const q = query.toLowerCase();
-				return localizedTitle.includes(q) || localizedDesc.includes(q) || tool.id.includes(q);
-			})
-			: ALL_TOOLS.slice(0, 5); // Show top 5 when empty
-
-		selectedIndex = filteredTools.length > 0 ? 0 : -1;
-		
-		if (filteredTools.length === 0) {
-			results.innerHTML = '';
-			results.appendChild(emptyState!);
-			emptyState?.classList.remove('hidden');
-		} else {
-			emptyState?.classList.add('hidden');
-			results.innerHTML = filteredTools.map((tool, index) => {
-				const currentLang = panel?.dataset.lang || 'en';
-				const href = currentLang === 'en' ? tool.href : `/${currentLang}${tool.href}`;
-				return `
-					<a href="${href}" class="tool-result flex items-center gap-4 px-4 py-3 rounded-xl transition-colors ${index === 0 ? 'bg-zinc-100 dark:bg-zinc-800' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/50'}" data-index="${index}">
-						<div class="w-10 h-10 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded-lg flex items-center justify-center text-zinc-900 dark:text-zinc-50">
-							<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-tool"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-						</div>
-						<div class="flex-1 min-w-0">
-							<div class="text-sm font-bold text-zinc-900 dark:text-zinc-50">${tData['tool.' + tool.id + '.title'] || tool.title}</div>
-							<div class="text-xs text-zinc-500 dark:text-zinc-400 truncate">${tData['tool.' + tool.id + '.desc'] || tool.description}</div>
-						</div>
-						<div class="text-[10px] font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2 py-1 rounded">${tData['cat.' + tool.category] || tool.category}</div>
-					</a>
-				`;
-			}).join('');
-
-			// Add click listeners to record recent tools
-			const toolLinks = results.querySelectorAll('.tool-result');
-			toolLinks.forEach(link => {
-				link.addEventListener('click', () => {
-					const index = parseInt(link.getAttribute('data-index') || '0');
-					const tool = filteredTools[index];
-					recordRecentTool(tool.id);
-				});
-			});
+		} else if (document.activeElement === last) {
+			e.preventDefault();
+			first.focus();
 		}
 	}
 
@@ -170,67 +140,167 @@ const t = useTranslations(lang);
 		});
 	}
 
+	function renderResults(query: string) {
+		const { results, emptyState, panel } = getRefs();
+		if (!results) return;
+
+		const tData = JSON.parse(panel?.dataset.translations || '{}');
+		const currentLang = panel?.dataset.lang || 'en';
+
+		filteredTools = query
+			? ALL_TOOLS.filter((tool) => {
+					const localizedTitle = (tData[`tool.${tool.id}.title`] || tool.title).toLowerCase();
+					const localizedDesc = (tData[`tool.${tool.id}.desc`] || tool.description).toLowerCase();
+					const q = query.toLowerCase();
+					return localizedTitle.includes(q) || localizedDesc.includes(q) || tool.id.includes(q);
+				})
+			: ALL_TOOLS.slice(0, 6);
+
+		selectedIndex = filteredTools.length > 0 ? 0 : -1;
+
+		if (filteredTools.length === 0) {
+			results.innerHTML = '';
+			if (emptyState) {
+				results.appendChild(emptyState);
+				emptyState.classList.remove('hidden');
+			}
+			return;
+		}
+
+		emptyState?.classList.add('hidden');
+		results.innerHTML = filteredTools
+			.map((tool, index) => {
+				const href = currentLang === 'en' ? tool.href : `/${currentLang}${tool.href}`;
+				const iconTone =
+					tool.category === 'pdf'
+						? 'bg-m3-primary-container text-m3-on-primary-container'
+						: tool.category === 'image'
+							? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
+							: tool.category === 'text'
+								? 'bg-m3-secondary-container text-m3-on-secondary-container'
+								: 'bg-m3-surface-highest text-m3-on-surface';
+				const activeRow =
+					index === 0
+						? 'bg-m3-secondary-container/75 text-m3-on-secondary-container'
+						: 'hover:bg-m3-surface-highest/60 text-m3-on-surface';
+				return `
+					<a href="${href}" class="tool-result flex items-center gap-3.5 px-4 py-3 rounded-[20px] transition-colors duration-150 ${activeRow}" data-index="${index}">
+						<div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${iconTone}">
+							<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+						</div>
+						<div class="flex-1 min-w-0">
+							<div class="text-sm font-bold font-outfit truncate">${tData['tool.' + tool.id + '.title'] || tool.title}</div>
+							<div class="text-xs opacity-80 truncate">${tData['tool.' + tool.id + '.desc'] || tool.description}</div>
+						</div>
+						<div class="text-[10px] font-bold uppercase tracking-wider bg-m3-surface-container text-m3-on-surface-variant px-2.5 py-1 rounded-full shrink-0">${tData['cat.' + tool.category] || tool.category}</div>
+					</a>
+				`;
+			})
+			.join('');
+
+		results.querySelectorAll('.tool-result').forEach((link) => {
+			link.addEventListener('click', () => {
+				const idx = parseInt(link.getAttribute('data-index') || '0', 10);
+				const tool = filteredTools[idx];
+				if (tool) recordRecentTool(tool.id);
+			});
+		});
+	}
+
 	function updateSelection(newIndex: number) {
+		const { results } = getRefs();
 		const resultElements = results?.querySelectorAll('.tool-result');
-		if (!resultElements) return;
+		if (!resultElements || resultElements.length === 0) return;
 
 		resultElements.forEach((el, i) => {
-			const isDark = document.documentElement.classList.contains('dark');
-			el.classList.toggle('bg-zinc-100 dark:bg-zinc-800', !isDark && i === newIndex);
-			el.classList.toggle('dark:bg-zinc-800', isDark && i === newIndex);
+			const active = i === newIndex;
+			el.classList.toggle('bg-m3-secondary-container/75', active);
+			el.classList.toggle('text-m3-on-secondary-container', active);
+			el.classList.toggle('hover:bg-m3-surface-highest/60', !active);
 		});
 		selectedIndex = newIndex;
-		
-		// Scroll into view if needed
-		const selectedEl = resultElements[newIndex] as HTMLElement;
-		if (selectedEl) {
-			selectedEl.scrollIntoView({ block: 'nearest' });
+
+		const selectedEl = resultElements[newIndex] as HTMLElement | undefined;
+		selectedEl?.scrollIntoView({ block: 'nearest' });
+	}
+
+	function togglePalette(open: boolean) {
+		const { palette, input } = getRefs();
+		isOpen = open;
+		if (!palette) return;
+
+		palette.classList.toggle('hidden', !open);
+		if (open) {
+			previousFocus = document.activeElement as HTMLElement;
+			if (input) {
+				input.value = '';
+				input.focus();
+			}
+			renderResults('');
+			palette.addEventListener('keydown', trapFocus);
+		} else {
+			palette.removeEventListener('keydown', trapFocus);
+			previousFocus?.focus();
+			previousFocus = null;
 		}
 	}
 
-	// Keyboard Events
-	window.addEventListener('keydown', (e) => {
-		if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-			e.preventDefault();
-			togglePalette(true);
-		}
-		
-		if (!isOpen) return;
+	function initCommandPalette() {
+		const { backdrop, input, closeBtn, panel } = getRefs();
 
-		if (e.key === 'Escape') {
-			togglePalette(false);
-		}
+		document.querySelectorAll('[data-open-palette]').forEach((el) => {
+			if (el.getAttribute('data-palette-bound') === 'true') return;
+			el.setAttribute('data-palette-bound', 'true');
+			el.addEventListener('click', () => togglePalette(true));
+		});
 
-		if (e.key === 'ArrowDown') {
-			e.preventDefault();
-			updateSelection((selectedIndex + 1) % filteredTools.length);
+		const trigger = document.getElementById('search-trigger');
+		if (trigger && trigger.getAttribute('data-palette-bound') !== 'true') {
+			trigger.setAttribute('data-palette-bound', 'true');
+			trigger.addEventListener('click', () => togglePalette(true));
 		}
 
-		if (e.key === 'ArrowUp') {
-			e.preventDefault();
-			updateSelection((selectedIndex - 1 + filteredTools.length) % filteredTools.length);
+		if (panel && panel.getAttribute('data-bound') !== 'true') {
+			panel.setAttribute('data-bound', 'true');
+			input?.addEventListener('input', (e) => renderResults((e.target as HTMLInputElement).value));
+			backdrop?.addEventListener('click', () => togglePalette(false));
+			closeBtn?.addEventListener('click', () => togglePalette(false));
 		}
 
-		if (e.key === 'Enter' && selectedIndex !== -1) {
-			const tool = filteredTools[selectedIndex];
-			const currentLang = panel?.dataset.lang || 'en';
-			const href = currentLang === 'en' ? tool.href : `/${currentLang}${tool.href}`;
-			recordRecentTool(tool.id);
-			window.location.href = href;
+		if (!globalKeyBound) {
+			globalKeyBound = true;
+			window.addEventListener('keydown', (e) => {
+				if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+					e.preventDefault();
+					togglePalette(!isOpen);
+					return;
+				}
+
+				if (!isOpen) return;
+
+				if (e.key === 'Escape') {
+					togglePalette(false);
+				} else if (e.key === 'ArrowDown' && filteredTools.length > 0) {
+					e.preventDefault();
+					updateSelection((selectedIndex + 1) % filteredTools.length);
+				} else if (e.key === 'ArrowUp' && filteredTools.length > 0) {
+					e.preventDefault();
+					updateSelection((selectedIndex - 1 + filteredTools.length) % filteredTools.length);
+				} else if (e.key === 'Enter' && selectedIndex !== -1 && filteredTools[selectedIndex]) {
+					const { panel: activePanel } = getRefs();
+					const tool = filteredTools[selectedIndex];
+					const currentLang = activePanel?.dataset.lang || 'en';
+					const href = currentLang === 'en' ? tool.href : `/${currentLang}${tool.href}`;
+					recordRecentTool(tool.id);
+					window.location.href = href;
+				}
+			});
 		}
-	});
+	}
 
-	// UI Events
-	input?.addEventListener('input', (e) => renderResults((e.target as HTMLInputElement).value));
-	trigger?.addEventListener('click', () => togglePalette(true));
-	backdrop?.addEventListener('click', () => togglePalette(false));
-	closeBtn?.addEventListener('click', () => togglePalette(false));
-
-	// Handle Astro View Transitions
 	document.addEventListener('astro:page-load', () => {
 		togglePalette(false);
-		// Re-attach trigger if needed
-		const newTrigger = document.getElementById('search-trigger');
-		newTrigger?.addEventListener('click', () => togglePalette(true));
+		initCommandPalette();
 	});
+	initCommandPalette();
 </script>

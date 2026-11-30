@@ -1,24 +1,23 @@
 ---
-title: "Panduan Encoder Decoder Base64"
-description: "Encode atau decode string Base64 secara instan di browser Anda."
+title: "Panduan Encoder dan Decoder Base64"
+description: "Enkode maupun dekode teks UTF-8 ke format Base64 standar atau URL-safe secara instan di browser."
 category: "dev"
 toolId: "base64"
 ---
-
-Base64 adalah skema encoding biner-ke-teks yang merepresentasikan data biner dalam format string ASCII. Ini umum digunakan untuk menyematkan gambar di HTML, mentransmisikan data di API, dan menyimpan data kompleks dalam format teks.
+Base64 mengubah teks UTF-8 maupun data biner menjadi rangkaian karakter ASCII agar payload aman dikirim lewat URL, field JSON, atau header HTTP.
 
 ### Cara Menggunakan
 
-1. **Encode**: Masukkan teks biasa di kolom input, dan versi terenkode Base64 muncul secara otomatis.
-2. **Decode**: Tempel teks terenkode Base64, dan teks asli yang didekode muncul secara instan.
-3. **Salin**: Gunakan tombol salin untuk mengambil hasil encode atau decode.
+1. Ketik atau tempel teks di panel **Teks Normal** untuk langsung menghasilkan string Base64, atau klik **Contoh** untuk mencoba.
+2. Tempel string Base64 di panel **Tersandi Base64** untuk mendekodenya kembali menjadi teks terbaca.
+3. Aktifkan opsi **Base64 URL-Safe** bila Anda memerlukan format `-` dan `_` tanpa tanda `=` (umum untuk token JWT maupun parameter URL).
 
 ### Penggunaan Umum
 
-- Menyematkan gambar sebagai data URI di HTML dan CSS
-- Meng-encode data biner untuk permintaan API
-- Menyimpan data kompleks dalam string JSON
+- Menyematkan data URI gambar atau SVG ringkas ke dalam HTML dan CSS
+- Mengirim token atau parameter UTF-8 secara aman melalui header API
+- Menyimpan cuplikan konfigurasi multibaris di dalam string JSON
 
 ### Privasi
 
-Semua konversi terjadi di browser Anda. Tidak ada data yang dikirim ke server mana pun.
+Seluruh proses konversi berjalan lokal di memori browser Anda tanpa mengunggah data ke server mana pun.

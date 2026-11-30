@@ -16,5 +16,36 @@ const t = useTranslations(lang);
 	category="pdf"
 	toolId="rotate"
 >
-	<PdfRotate client:load lang={lang} />
+	<PdfRotate client:only="react" lang={lang} />
+
+	<div slot="guide">
+		<h3>{t('guide.rotate.h1')}</h3>
+		<p>{t('guide.rotate.p1')}</p>
+		
+		<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+			<div class="bg-m3-surface-low dark:bg-m3-surface-high p-6 sm:p-7 rounded-2xl border border-m3-outline-variant/30 not-prose">
+				<div class="w-10 h-10 bg-m3-primary-container text-m3-on-primary-container rounded-xl flex items-center justify-center mb-4 shadow-2xs">
+					<span class="font-bold text-sm font-outfit">01</span>
+				</div>
+				<h4 class="text-base sm:text-lg font-bold text-m3-on-surface mb-2 font-outfit">{t('guide.rotate.f1_t')}</h4>
+				<p class="text-m3-on-surface-variant text-xs sm:text-sm leading-relaxed m-0">{t('guide.rotate.f1_d')}</p>
+			</div>
+			
+			<div class="bg-m3-surface-low dark:bg-m3-surface-high p-6 sm:p-7 rounded-2xl border border-m3-outline-variant/30 not-prose">
+				<div class="w-10 h-10 bg-m3-primary-container text-m3-on-primary-container rounded-xl flex items-center justify-center mb-4 shadow-2xs">
+					<span class="font-bold text-sm font-outfit">02</span>
+				</div>
+				<h4 class="text-base sm:text-lg font-bold text-m3-on-surface mb-2 font-outfit">{t('guide.rotate.f2_t')}</h4>
+				<p class="text-m3-on-surface-variant text-xs sm:text-sm leading-relaxed m-0">{t('guide.rotate.f2_d')}</p>
+			</div>
+			
+			<div class="bg-m3-surface-low dark:bg-m3-surface-high p-6 sm:p-7 rounded-2xl border border-m3-outline-variant/30 not-prose">
+				<div class="w-10 h-10 bg-m3-primary-container text-m3-on-primary-container rounded-xl flex items-center justify-center mb-4 shadow-2xs">
+					<span class="font-bold text-sm font-outfit">03</span>
+				</div>
+				<h4 class="text-base sm:text-lg font-bold text-m3-on-surface mb-2 font-outfit">{t('guide.rotate.f3_t')}</h4>
+				<p class="text-m3-on-surface-variant text-xs sm:text-sm leading-relaxed m-0">{t('guide.rotate.f3_d')}</p>
+			</div>
+		</div>
+	</div>
 </ToolLayout>

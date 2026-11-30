@@ -5,7 +5,7 @@ category: "pdf"
 toolId: "rotate"
 ---
 
-Seringkali berkas PDF hasil scan atau lampiran dokumen memiliki halaman yang miring ke samping (landscape) atau bahkan terbalik. Lumea Putar PDF memungkinkan Anda memutar dokumen secara permanen—baik seluruh lembar sekaligus maupun hanya halaman tertentu saja—langsung di browser tanpa risiko privasi.
+Seringkali berkas PDF hasil scan atau lampiran dokumen memiliki halaman yang miring ke samping (landscape) atau bahkan terbalik. Lumea Putar PDF memungkinkan Anda memutar dokumen secara permanen, baik seluruh lembar sekaligus maupun hanya halaman tertentu saja, langsung di browser tanpa risiko privasi.
 
 ### Fitur Utama Rotasi PDF
 

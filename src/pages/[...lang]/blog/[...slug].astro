@@ -1,75 +1,198 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import { BookOpen, ArrowLeft } from 'lucide-react';
+import { ALL_TOOLS } from '../../../lib/tools';
+import { BookOpen, ArrowLeft, ArrowRight, Clock } from 'lucide-react';
 import { useTranslations, getLocalizedPath } from '../../../lib/i18n';
 
 export async function getStaticPaths() {
 	const guides = await getCollection('guides');
 	const langs = ['en', 'id', 'es'];
-	
-	return langs.flatMap(lang => {
+	const toolOrder = new Map(ALL_TOOLS.map((tool, index) => [tool.id, index]));
+
+	return langs.flatMap((lang) => {
 		const prefix = lang + '/';
-		return guides
-			.filter(entry => entry.id.startsWith(prefix))
-			.map((entry) => ({
+		const localized = guides
+			.filter((entry) => entry.id.startsWith(prefix))
+			.sort((a, b) => {
+				const orderA = toolOrder.get(a.data.toolId) ?? Number.MAX_SAFE_INTEGER;
+				const orderB = toolOrder.get(b.data.toolId) ?? Number.MAX_SAFE_INTEGER;
+				if (orderA !== orderB) return orderA - orderB;
+				return a.data.title.localeCompare(b.data.title);
+			});
+
+		return localized.map((entry, idx) => {
+			const prevEntry = idx > 0 ? localized[idx - 1] : null;
+			const nextEntry = idx < localized.length - 1 ? localized[idx + 1] : null;
+			return {
 				params: { lang: lang === 'en' ? undefined : lang, slug: entry.id.slice(prefix.length) },
-				props: { html: entry.rendered?.html, entry, lang },
-			}));
+				props: {
+					entry,
+					lang,
+					html: entry.rendered?.html || '',
+					prevGuide: prevEntry
+						? { slug: prevEntry.id.slice(prefix.length), title: prevEntry.data.title }
+						: null,
+					nextGuide: nextEntry
+						? { slug: nextEntry.id.slice(prefix.length), title: nextEntry.data.title }
+						: null,
+				},
+			};
+		});
 	});
 }
 
-const { entry, lang, html } = Astro.props;
+function normalizeBlogHeadingLevels(rawHtml: string): string {
+	if (/<h2\b/i.test(rawHtml)) return rawHtml;
+	return rawHtml
+		.replace(/<h3(\b[^>]*)>/gi, '<h2$1>')
+		.replace(/<\/h3>/gi, '</h2>')
+		.replace(/<h4(\b[^>]*)>/gi, '<h3$1>')
+		.replace(/<\/h4>/gi, '</h3>');
+}
+
+const { entry, lang, html, prevGuide, nextGuide } = Astro.props;
 const t = useTranslations(lang);
-const toolId = entry.data.toolId as string;
-import type { TranslationKey } from '../../../lib/i18n';
-const guideH1 = t(`guide.${toolId}.h1` as TranslationKey) || entry.data.title;
-const guideDesc = t(`guide.${toolId}.p1` as TranslationKey) || entry.data.description;
+const guideTitle = entry.data.title;
+const guideDesc = entry.data.description;
+const normalizedHtml = normalizeBlogHeadingLevels(html);
+
+const plainWords = normalizedHtml
+	.replace(/<[^>]+>/g, ' ')
+	.trim()
+	.split(/\s+/)
+	.filter(Boolean).length;
+const readMinutes = Math.max(1, Math.ceil(plainWords / 200));
+
+const articleCopy = {
+	id: {
+		readTime: `${readMinutes} mnt baca`,
+		prevLabel: 'Panduan Sebelumnya',
+		nextLabel: 'Panduan Berikutnya',
+	},
+	es: {
+		readTime: `${readMinutes} min de lectura`,
+		prevLabel: 'Guía Anterior',
+		nextLabel: 'Siguiente Guía',
+	},
+}[lang] || {
+	readTime: `${readMinutes} min read`,
+	prevLabel: 'Previous Guide',
+	nextLabel: 'Next Guide',
+};
 ---
 
-<BaseLayout 
-	title={`${guideH1} - Lumea Blog`} 
+<BaseLayout
+	title={`${guideTitle} - Lumea Blog`}
 	description={guideDesc}
 >
-	<div class="bg-zinc-50 dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 py-16">
-		<div class="container mx-auto px-4 max-w-4xl">
-			<a href={getLocalizedPath('/blog', lang)} class="inline-flex items-center gap-2 text-sm font-bold text-zinc-400 hover:text-zinc-900 dark:text-zinc-50 transition-colors mb-8 uppercase tracking-widest">
-				<ArrowLeft size={16} />
-				{t('blog.back')}
-			</a>
-			
-			<div class="inline-flex items-center gap-2 px-3 py-1 bg-zinc-200 text-zinc-600 dark:text-zinc-300 rounded-full text-xs font-bold uppercase tracking-widest mb-6">
-				{t('cat.' + entry.data.category)}
+	<div class="max-w-4xl mx-auto px-4 sm:px-8 pt-6 sm:pt-10 pb-14 space-y-8">
+		<div class="rounded-[28px] bg-m3-surface-low p-6 sm:p-10 space-y-4">
+			<div class="flex flex-wrap items-center justify-between gap-2.5">
+				<div class="flex flex-wrap items-center gap-2.5">
+					<a
+						href={getLocalizedPath('/blog', lang)}
+						class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-m3-on-surface-variant hover:text-m3-on-surface bg-m3-surface-container hover:bg-m3-surface-high px-4 py-2 min-h-[44px] rounded-full transition-colors duration-200 ease-m3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+					>
+						<ArrowLeft size={15} />
+						<span>{t('blog.back')}</span>
+					</a>
+
+					<span class="inline-flex items-center px-3.5 py-1.5 min-h-[36px] bg-m3-secondary-container text-m3-on-secondary-container rounded-full text-xs font-bold uppercase tracking-wider">
+						{t('cat.' + entry.data.category)}
+					</span>
+				</div>
+
+				<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-m3-on-surface-variant tabular-nums">
+					<Clock size={14} aria-hidden="true" />
+					<span>{articleCopy.readTime}</span>
+				</span>
 			</div>
-			
-			<h1 class="text-4xl md:text-6xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 mb-6 leading-tight">
-				{guideH1}
+
+			<nav aria-label="Breadcrumb" class="text-xs font-medium text-m3-on-surface-variant">
+				<ol class="flex flex-wrap items-center gap-1.5">
+					<li>
+						<a href={getLocalizedPath('/', lang)} class="hover:text-m3-on-surface transition-colors">
+							{t('nav.home')}
+						</a>
+					</li>
+					<li aria-hidden="true" class="opacity-45">/</li>
+					<li>
+						<a href={getLocalizedPath('/blog', lang)} class="hover:text-m3-on-surface transition-colors">
+							{t('nav.blog')}
+						</a>
+					</li>
+					<li aria-hidden="true" class="opacity-45">/</li>
+					<li class="text-m3-on-surface font-semibold truncate max-w-[240px] sm:max-w-md" aria-current="page">
+						{guideTitle}
+					</li>
+				</ol>
+			</nav>
+
+			<h1 class="text-2xl sm:text-4xl font-bold font-outfit text-m3-on-surface leading-tight">
+				{guideTitle}
 			</h1>
-			
-			<p class="text-xl text-zinc-500 dark:text-zinc-400 leading-relaxed max-w-3xl">
+
+			<p class="text-base sm:text-lg text-m3-on-surface-variant leading-relaxed max-w-[65ch]">
 				{guideDesc}
 			</p>
 		</div>
+
+		<article class="space-y-8">
+			<div class="bg-m3-surface-lowest dark:bg-m3-surface-low rounded-[28px] p-6 sm:p-10">
+				<div
+					class="prose prose-lg dark:prose-invert max-w-[68ch] mx-auto"
+					set:html={normalizedHtml}
+				/>
+			</div>
+
+			<div class="rounded-[28px] bg-m3-primary-container text-m3-on-primary-container p-8 flex flex-col items-center text-center space-y-3">
+				<div class="w-14 h-14 bg-m3-surface-lowest/80 text-m3-primary rounded-2xl flex items-center justify-center">
+					<BookOpen size={26} />
+				</div>
+				<h2 class="text-xl font-bold font-outfit">{t('blog.helpful')}</h2>
+				<p class="text-sm opacity-90 max-w-md">{t('blog.share')}</p>
+
+				<div class="pt-2">
+					<a
+						href={getLocalizedPath(`/${entry.data.category}/${entry.data.toolId}`, lang)}
+						class="tool-button-primary inline-flex items-center justify-center min-h-[44px]"
+					>
+						{t('blog.try_tool')}
+					</a>
+				</div>
+			</div>
+		</article>
+
+		{(prevGuide || nextGuide) && (
+			<nav aria-label="Guide navigation" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+				{prevGuide ? (
+					<a
+						href={getLocalizedPath(`/blog/${prevGuide.slug}`, lang)}
+						class="min-h-[44px] bg-m3-surface-low hover:bg-m3-surface-container rounded-2xl p-5 flex items-center gap-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+					>
+						<ArrowLeft size={18} className="text-m3-primary shrink-0" />
+						<div class="min-w-0">
+							<div class="text-xs font-semibold text-m3-on-surface-variant">{articleCopy.prevLabel}</div>
+							<div class="text-sm font-bold font-outfit text-m3-on-surface truncate">{prevGuide.title}</div>
+						</div>
+					</a>
+				) : (
+					<div />
+				)}
+				{nextGuide && (
+					<a
+						href={getLocalizedPath(`/blog/${nextGuide.slug}`, lang)}
+						class="min-h-[44px] bg-m3-surface-low hover:bg-m3-surface-container rounded-2xl p-5 flex items-center justify-between gap-3 sm:text-right transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+					>
+						<div class="min-w-0 flex-1">
+							<div class="text-xs font-semibold text-m3-on-surface-variant">{articleCopy.nextLabel}</div>
+							<div class="text-sm font-bold font-outfit text-m3-on-surface truncate">{nextGuide.title}</div>
+						</div>
+						<ArrowRight size={18} className="text-m3-primary shrink-0" />
+					</a>
+				)}
+			</nav>
+		)}
 	</div>
-
-	<article class="container mx-auto px-4 py-16 max-w-4xl">
-		<div class="prose prose-zinc prose-lg max-w-none" set:html={html} />
-
-		<div class="mt-16 pt-8 border-t border-zinc-100 dark:border-zinc-800 flex flex-col items-center text-center">
-			<div class="w-16 h-16 bg-zinc-900 rounded-2xl flex items-center justify-center text-white mb-4">
-				<BookOpen size={32} />
-			</div>
-			<h3 class="text-xl font-bold font-outfit text-zinc-900 dark:text-zinc-50">{t('blog.helpful')}</h3>
-			<p class="text-zinc-500 dark:text-zinc-400 mb-6">{t('blog.share')}</p>
-			
-			<div class="flex gap-4">
-				<a 
-					href={getLocalizedPath(`/${entry.data.category}/${entry.data.toolId}`, lang)} 
-				 class="px-6 py-3.5 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-bold hover:bg-zinc-800 dark:hover:bg-white transition-all shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
-				>
-					{t('blog.try_tool')}
-				</a>
-			</div>
-		</div>
-	</article>
 </BaseLayout>

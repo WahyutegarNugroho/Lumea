@@ -8,8 +8,11 @@ import PdfWatermark, {
   calculateSvgPreviewPlacement,
   parseTargetPages,
   getFontCapHeightRatio,
+  getNormalizedPageStreamsCount,
+  moveAddedStreamsBehindContent,
   POSITION_PRESETS
 } from './PdfWatermark';
+import { PDFDocument, PDFArray, PDFStream, PDFName, StandardFonts, rgb } from 'pdf-lib';
 
 describe('PdfWatermark Layout Math & Precision', () => {
   it('guarantees identical center between PDF and SVG at 50% / 50%', () => {
@@ -236,6 +239,67 @@ describe('PdfWatermark Component SSR', () => {
   it('renders initial dropzone state without crashing (ES)', () => {
     const html = renderToString(<PdfWatermark lang="es" />);
     expect(html).toContain('application/pdf');
+  });
+});
+
+describe('PdfWatermark Stream Normalization & Layer Order', () => {
+  it('handles pages whose /Contents is a single PDFStream without throwing .size() TypeError', async () => {
+    // Build a raw PDF whose /Contents points directly to a single PDFStream object (not PDFArray)
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([595, 842]);
+    page.drawText('Existing single stream body', { x: 50, y: 700, size: 14 });
+    // Collapse PDFArray back into a single PDFStream to simulate real-world single-stream PDFs
+    const contentsArray = page.node.Contents() as PDFArray;
+    const singleRef = contentsArray.get(0);
+    const singleStream = doc.context.lookup(singleRef);
+    expect(singleStream).toBeInstanceOf(PDFStream);
+    page.node.set(PDFName.of('Contents'), singleRef);
+
+    const savedBytes = await doc.save();
+    const loadedDoc = await PDFDocument.load(savedBytes);
+    const loadedPage = loadedDoc.getPages()[0];
+
+    expect(loadedPage.node.Contents()).toBeInstanceOf(PDFStream);
+
+    // Pre-normalization helper should safely return count without crashing
+    const initialCount = getNormalizedPageStreamsCount(loadedPage, PDFArray);
+    expect(initialCount).toBeGreaterThanOrEqual(1);
+    expect(loadedPage.node.Contents()).toBeInstanceOf(PDFArray);
+
+    const font = await loadedDoc.embedFont(StandardFonts.Helvetica);
+    loadedPage.drawText('CONFIDENTIAL', {
+      x: 150,
+      y: 400,
+      size: 40,
+      font,
+      color: rgb(0, 0, 0),
+    });
+
+    const afterDrawCount = (loadedPage.node.Contents() as PDFArray).size();
+    expect(afterDrawCount).toBe(initialCount + 1);
+
+    const addedStreamRef = (loadedPage.node.Contents() as PDFArray).get(afterDrawCount - 1);
+    moveAddedStreamsBehindContent(loadedPage, initialCount, PDFArray);
+
+    const reordered = loadedPage.node.Contents() as PDFArray;
+    expect(reordered.size()).toBe(afterDrawCount);
+    expect(reordered.get(0)).toBe(addedStreamRef);
+  });
+
+  it('handles empty pages without /Contents gracefully', async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([595, 842]);
+
+    expect(page.node.Contents()).toBeUndefined();
+    const initialCount = getNormalizedPageStreamsCount(page, PDFArray);
+    expect(initialCount).toBe(0);
+
+    page.drawText('STAMP', { x: 100, y: 100, size: 24 });
+    moveAddedStreamsBehindContent(page, initialCount, PDFArray);
+
+    const contents = page.node.Contents() as PDFArray;
+    expect(contents).toBeInstanceOf(PDFArray);
+    expect(contents.size()).toBe(1);
   });
 });
 

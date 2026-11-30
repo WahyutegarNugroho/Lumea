@@ -1,14 +1,12 @@
 ---
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
-import '@fontsource/inter/700.css';
-import '@fontsource/outfit/500.css';
-import '@fontsource/outfit/600.css';
-import '@fontsource/outfit/700.css';
+import '@fontsource/plus-jakarta-sans/400.css';
+import '@fontsource/plus-jakarta-sans/500.css';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
+import '@fontsource/plus-jakarta-sans/800.css';
 import '../styles/global.css';
 import lucide from 'lucide-react';
-const { ShieldCheck, Mail, Search } = lucide;
+const { Mail, Home, FolderOpen, BookOpen, Search } = lucide;
 import { ClientRouter } from 'astro:transitions';
 import CommandPalette from '../components/ui/CommandPalette.astro';
 import LanguagePicker from '../components/ui/LanguagePicker.astro';
@@ -25,14 +23,21 @@ interface Props {
 	image?: string;
 }
 
-const { 
-	title = t('site.title'), 
+const {
+	title = t('site.title'),
 	description = t('site.description'),
 	image = '/favicon.svg'
 } = Astro.props;
 
 const currentPath = Astro.url.pathname;
-const cleanPath = currentPath.replace(/^\/(id|es)/, '') === '' ? '/' : currentPath.replace(/^\/(id|es)/, '');
+const stripped = currentPath.replace(/^\/(id|es)(?=\/|$)/, '');
+const cleanPath = stripped === '' ? '/' : stripped;
+const normalizedPath = cleanPath.length > 1 ? cleanPath.replace(/\/$/, '') : cleanPath;
+
+const isHomeActive = normalizedPath === '/';
+const isBlogActive = normalizedPath === '/blog' || normalizedPath.startsWith('/blog/');
+const isToolsActive = !isHomeActive && !isBlogActive;
+
 const baseUrl = Astro.site?.toString().replace(/\/$/, '') || 'https://lumea-whtsn.vercel.app';
 const canonicalURL = new URL(getLocalizedPath(cleanPath, lang), baseUrl);
 ---
@@ -47,8 +52,9 @@ const canonicalURL = new URL(getLocalizedPath(cleanPath, lang), baseUrl);
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
 		<meta name="description" content={description} />
-		<meta name="theme-color" content="#09090b" />
-		
+		<meta name="theme-color" content="#f8f9ff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
+
 		<!-- Canonical & hreflang -->
 		<link rel="canonical" href={canonicalURL} />
 		<link rel="alternate" hreflang="x-default" href={new URL(getLocalizedPath(cleanPath, 'en'), baseUrl)} />
@@ -69,7 +75,7 @@ const canonicalURL = new URL(getLocalizedPath(cleanPath, lang), baseUrl);
 		<meta property="twitter:title" content={title} />
 		<meta property="twitter:description" content={description} />
 		<meta property="twitter:image" content={new URL(image, baseUrl)} />
-		
+
 		<ClientRouter />
 		<script is:inline>
 			const getTheme = () => {
@@ -77,7 +83,7 @@ const canonicalURL = new URL(getLocalizedPath(cleanPath, lang), baseUrl);
 				if (saved) return saved;
 				return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 			};
-			
+
 			const applyTheme = () => {
 				if (getTheme() === 'dark') {
 					document.documentElement.classList.add('dark');
@@ -90,103 +96,278 @@ const canonicalURL = new URL(getLocalizedPath(cleanPath, lang), baseUrl);
 			document.addEventListener('astro:after-swap', applyTheme);
 		</script>
 	</head>
-	<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 font-sans min-h-screen flex flex-col transition-colors duration-300">
-		<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-zinc-900 dark:focus:bg-zinc-100 focus:text-white dark:focus:text-zinc-900 focus:rounded-lg focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 focus:text-sm focus:font-bold">
+	<body class="bg-m3-surface text-m3-on-surface font-sans min-h-screen flex flex-col transition-colors duration-200 ease-m3">
+		<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-24 focus:z-[100] focus:px-5 focus:py-2.5 focus:bg-m3-primary focus:text-m3-on-primary focus:rounded-full focus:text-sm focus:font-semibold">
 			Skip to main content
 		</a>
-		<header class="sticky top-0 z-50 w-full border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md transition-colors duration-300">
-			<div class="container mx-auto px-4 h-16 flex items-center">
-				<!-- Logo Section -->
-				<div class="flex-1 flex items-center">
-					<a href={getLocalizedPath('/', lang)} class="flex items-center gap-2 group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100">
-						<div class="w-8 h-8 bg-zinc-900 dark:bg-white rounded-lg flex items-center justify-center transition-transform group-hover:scale-110">
-							<span class="text-white dark:text-zinc-900 font-bold text-xl leading-none">L</span>
-						</div>
-						<span class="text-xl font-bold font-outfit tracking-tight">Lumea</span>
-					</a>
-				</div>
-				
-				<!-- Nav Section (Centered) -->
-				<nav class="hidden md:flex items-center justify-center gap-6">
-					<a href={getLocalizedPath('/', lang)} class="text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100">{t('nav.home')}</a>
-					<a href={getLocalizedPath('/#tools-catalogue', lang)} class="text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100">{t('nav.tools')}</a>
-					<a href={getLocalizedPath('/blog', lang)} class="text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100">{t('nav.blog')}</a>
-				</nav>
 
-				<!-- Right Section -->
-				<div class="flex-1 flex items-center justify-end gap-3 sm:gap-4">
-					<ThemeToggle client:only="react" />
-					<LanguagePicker />
-					<button id="search-trigger" class="flex items-center gap-2 px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-400 rounded-lg text-xs font-medium transition-colors border border-zinc-200 dark:border-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer" aria-label={t('nav.search_trigger')}>
-						<Search size={14} className="text-zinc-500 dark:text-zinc-400" />
-						<span class="hidden sm:inline">{t('nav.search_trigger')}</span>
-						<kbd class="font-sans px-1.5 py-0.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded text-[10px] shadow-xs">Ctrl+K</kbd>
-					</button>
-					<div class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 rounded-full border border-emerald-100 dark:border-emerald-800 text-xs font-medium">
-						<ShieldCheck size={14} />
-						{t('ui.client_side')}
-					</div>
+		<!-- ==================== DESKTOP M3 NAVIGATION RAIL (md+) ==================== -->
+		<aside
+			class="hidden md:flex fixed inset-y-0 left-0 z-50 w-20 flex-col items-center justify-between gap-3 py-5 bg-m3-surface-container select-none"
+			aria-label="Primary navigation rail"
+		>
+			<!-- Top: Brand Squircle + M3 Squared Search FAB -->
+			<div class="flex flex-col items-center gap-4">
+				<a
+					href={getLocalizedPath('/', lang)}
+					class="w-11 h-11 rounded-2xl bg-m3-primary text-m3-on-primary flex items-center justify-center font-bold font-outfit text-lg transition-transform duration-200 ease-m3 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+					aria-label="Lumea Home"
+					title="Lumea"
+				>
+					L
+				</a>
+
+				<button
+					type="button"
+					data-open-palette
+					class="w-14 h-14 rounded-2xl bg-m3-primary-container text-m3-on-primary-container hover:brightness-96 dark:hover:brightness-110 active:scale-95 flex items-center justify-center shadow-xs transition-all duration-200 ease-m3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer"
+					aria-label={`${t('nav.search_trigger')} (Ctrl+K)`}
+					title={`${t('nav.search_trigger')} (Ctrl+K)`}
+				>
+					<Search size={21} strokeWidth={2.2} />
+				</button>
+			</div>
+
+			<!-- Center: Canonical M3 Rail Destinations with Active Pill Indicator -->
+			<nav class="flex flex-col items-center justify-center gap-3.5 w-full px-1 flex-1 min-h-0 overflow-y-auto" aria-label="Main navigation">
+				<a
+					href={getLocalizedPath('/', lang)}
+					aria-current={isHomeActive ? 'page' : undefined}
+					class="group flex flex-col items-center gap-1 w-full py-1 focus-visible:outline-none"
+				>
+					<span
+						class:list={[
+							'w-14 h-8 rounded-full flex items-center justify-center transition-all duration-200 ease-m3 group-focus-visible:ring-2 group-focus-visible:ring-m3-primary',
+							isHomeActive
+								? 'bg-m3-secondary-container text-m3-on-secondary-container'
+								: 'text-m3-on-surface-variant group-hover:bg-m3-surface-high group-hover:text-m3-on-surface',
+						]}
+					>
+						<Home size={19} strokeWidth={isHomeActive ? 2.4 : 2} />
+					</span>
+					<span
+						class:list={[
+							'text-[11px] leading-tight tracking-wide truncate max-w-[68px]',
+							isHomeActive
+								? 'font-bold text-m3-on-surface'
+								: 'font-medium text-m3-on-surface-variant group-hover:text-m3-on-surface',
+						]}
+					>
+						{t('nav.home')}
+					</span>
+				</a>
+
+				<a
+					href={getLocalizedPath('/#my-folders', lang)}
+					aria-current={isToolsActive ? 'page' : undefined}
+					class="group flex flex-col items-center gap-1 w-full py-1 focus-visible:outline-none"
+				>
+					<span
+						class:list={[
+							'w-14 h-8 rounded-full flex items-center justify-center transition-all duration-200 ease-m3 group-focus-visible:ring-2 group-focus-visible:ring-m3-primary',
+							isToolsActive
+								? 'bg-m3-secondary-container text-m3-on-secondary-container'
+								: 'text-m3-on-surface-variant group-hover:bg-m3-surface-high group-hover:text-m3-on-surface',
+						]}
+					>
+						<FolderOpen size={19} strokeWidth={isToolsActive ? 2.4 : 2} />
+					</span>
+					<span
+						class:list={[
+							'text-[11px] leading-tight tracking-wide truncate max-w-[68px]',
+							isToolsActive
+								? 'font-bold text-m3-on-surface'
+								: 'font-medium text-m3-on-surface-variant group-hover:text-m3-on-surface',
+						]}
+					>
+						{t('nav.tools')}
+					</span>
+				</a>
+
+				<a
+					href={getLocalizedPath('/blog', lang)}
+					aria-current={isBlogActive ? 'page' : undefined}
+					class="group flex flex-col items-center gap-1 w-full py-1 focus-visible:outline-none"
+				>
+					<span
+						class:list={[
+							'w-14 h-8 rounded-full flex items-center justify-center transition-all duration-200 ease-m3 group-focus-visible:ring-2 group-focus-visible:ring-m3-primary',
+							isBlogActive
+								? 'bg-m3-secondary-container text-m3-on-secondary-container'
+								: 'text-m3-on-surface-variant group-hover:bg-m3-surface-high group-hover:text-m3-on-surface',
+						]}
+					>
+						<BookOpen size={19} strokeWidth={isBlogActive ? 2.4 : 2} />
+					</span>
+					<span
+						class:list={[
+							'text-[11px] leading-tight tracking-wide truncate max-w-[68px]',
+							isBlogActive
+								? 'font-bold text-m3-on-surface'
+								: 'font-medium text-m3-on-surface-variant group-hover:text-m3-on-surface',
+						]}
+					>
+						{t('nav.blog')}
+					</span>
+				</a>
+			</nav>
+
+			<!-- Bottom: Locale & Theme Controls -->
+			<div class="flex flex-col items-center gap-2.5">
+				<LanguagePicker placement="rail" />
+				<ThemeToggle client:only="react" />
+			</div>
+		</aside>
+
+		<!-- ==================== MOBILE M3 TOP APP BAR (< md) ==================== -->
+		<header class="md:hidden sticky top-0 z-50 w-full h-14 px-4 bg-m3-surface flex items-center justify-between transition-colors duration-200 ease-m3">
+			<a
+				href={getLocalizedPath('/', lang)}
+				class="flex items-center gap-2.5 min-h-[44px] pr-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+			>
+				<div class="w-8 h-8 bg-m3-primary text-m3-on-primary rounded-xl flex items-center justify-center font-bold font-outfit text-base">
+					L
 				</div>
+				<span class="text-lg font-bold font-outfit tracking-tight text-m3-on-surface">Lumea</span>
+			</a>
+
+			<div class="flex items-center gap-2">
+				<LanguagePicker placement="header" />
+				<ThemeToggle client:only="react" />
 			</div>
 		</header>
 
 		<CommandPalette />
 
-		<main id="main-content" class="flex-grow">
-			<slot />
-		</main>
+		<!-- ==================== MAIN WORKSPACE COLUMN ==================== -->
+		<div class="flex-1 flex flex-col md:pl-20 min-w-0">
+			<main id="main-content" class="flex-grow">
+				<slot />
+			</main>
 
-		<footer class="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 py-12 transition-colors duration-300">
-			<div class="container mx-auto px-4">
-				<div class="grid grid-cols-1 md:grid-cols-4 gap-8">
-					<div class="col-span-1 md:col-span-2">
-						<div class="flex items-center gap-2 mb-4">
-							<div class="w-8 h-8 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-lg flex items-center justify-center font-bold font-outfit">L</div>
-							<span class="text-xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 tracking-tight">Lumea</span>
+			<footer class="px-4 sm:px-8 pt-4 pb-24 md:pb-6">
+				<div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-m3-outline-variant/40 text-xs text-m3-on-surface-variant">
+					<div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+						<a href={getLocalizedPath('/', lang)} class="inline-flex items-center gap-2 font-bold font-outfit text-sm text-m3-on-surface">
+							<span class="w-5 h-5 bg-m3-primary-container text-m3-on-primary-container rounded-md inline-flex items-center justify-center font-bold text-[11px]">L</span>
+							<span>Lumea</span>
+						</a>
+						<span aria-hidden="true" class="opacity-40">·</span>
+						<span>&copy; {new Date().getFullYear()} {t('ui.footer_copyright')}</span>
+					</div>
+
+					<div class="flex flex-wrap items-center justify-center gap-4 font-medium">
+						<a href={getLocalizedPath('/#my-folders', lang)} class="hover:text-m3-on-surface transition-colors">{t('nav.tools')}</a>
+						<a href={getLocalizedPath('/blog', lang)} class="hover:text-m3-on-surface transition-colors">{t('nav.blog')}</a>
+						<div class="flex items-center gap-1.5 pl-1">
+							<a href="mailto:wahyutgrss@gmail.com" class="w-8 h-8 rounded-full bg-m3-surface-container hover:bg-m3-surface-high flex items-center justify-center text-m3-on-surface-variant hover:text-m3-on-surface transition-colors" aria-label="Email">
+								<Mail size={15} />
+							</a>
+							<a href="https://github.com/WahyutegarNugroho" target="_blank" rel="noopener noreferrer" class="w-8 h-8 rounded-full bg-m3-surface-container hover:bg-m3-surface-high flex items-center justify-center text-m3-on-surface-variant hover:text-m3-on-surface transition-colors" aria-label="GitHub">
+								<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"/></svg>
+							</a>
 						</div>
-						<p class="text-zinc-500 dark:text-zinc-400 text-sm leading-relaxed mb-6">
-							{t('footer.privacy.desc')}
-						</p>
-						
 					</div>
-					
-					<div>
-						<h4 class="font-bold text-zinc-900 dark:text-zinc-50 mb-6 uppercase tracking-widest text-xs">{t('footer.tools')}</h4>
-						<ul class="space-y-4 text-sm text-zinc-500 dark:text-zinc-400">
-							<li><a href={getLocalizedPath('/pdf/merge', lang)} class="hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors">{t('tool.merge.title')}</a></li>
-							<li><a href={getLocalizedPath('/image/compressor', lang)} class="hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors">{t('tool.compressor.title')}</a></li>
-							<li><a href={getLocalizedPath('/dev/password-generator', lang)} class="hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors">{t('tool.password-generator.title')}</a></li>
-						</ul>
-					</div>
+				</div>
+			</footer>
+		</div>
 
-					<div>
-						<h4 class="font-bold text-zinc-900 dark:text-zinc-50 mb-6 uppercase tracking-widest text-xs">{t('footer.company')}</h4>
-						<ul class="space-y-4 text-sm text-zinc-500 dark:text-zinc-400">
-							<li><a href={getLocalizedPath('/blog', lang)} class="hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors">{t('nav.blog')}</a></li>
-							<li><a href={getLocalizedPath('/#trust-architecture', lang)} class="hover:text-zinc-900 dark:hover:text-zinc-50 transition-colors">{t('nav.about')}</a></li>
-						</ul>
-					</div>
-				</div>
-				
-				<div class="mt-12 pt-8 border-t border-zinc-100 dark:border-zinc-900 flex flex-col md:flex-row justify-between items-center gap-4">
-					<p class="text-zinc-500 dark:text-zinc-400 text-sm">
-						&copy; {new Date().getFullYear()} Lumea. {t('ui.footer_copyright')}
-					</p>
-					<div class="flex items-center gap-6">
-						<a href="mailto:wahyutgrss@gmail.com" class="text-zinc-500 dark:text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors">
-							<span class="sr-only">Email</span>
-							<Mail size={20} />
-						</a>
-						<a href="https://github.com/WahyutegarNugroho" target="_blank" rel="noopener noreferrer" class="text-zinc-500 dark:text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors">
-							<span class="sr-only">GitHub</span>
-							<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"/></svg>
-						</a>
-					</div>
-				</div>
-			</div>
-		</footer>
+		<!-- ==================== MOBILE M3 BOTTOM NAVIGATION BAR (< md) ==================== -->
+		<nav
+			class="md:hidden fixed bottom-0 inset-x-0 z-40 h-20 bg-m3-surface-container px-2 flex items-center justify-around select-none"
+			aria-label="Mobile navigation"
+		>
+			<a
+				href={getLocalizedPath('/', lang)}
+				aria-current={isHomeActive ? 'page' : undefined}
+				class="group flex flex-col items-center justify-center gap-1 flex-1 max-w-[88px] min-h-[56px] focus-visible:outline-none"
+			>
+				<span
+					class:list={[
+						'w-16 h-8 rounded-full flex items-center justify-center transition-all duration-200 ease-m3 group-focus-visible:ring-2 group-focus-visible:ring-m3-primary',
+						isHomeActive
+							? 'bg-m3-secondary-container text-m3-on-secondary-container'
+							: 'text-m3-on-surface-variant group-hover:bg-m3-surface-high',
+					]}
+				>
+					<Home size={19} strokeWidth={isHomeActive ? 2.4 : 2} />
+				</span>
+				<span
+					class:list={[
+						'text-[11px] leading-tight truncate',
+						isHomeActive ? 'font-bold text-m3-on-surface' : 'font-medium text-m3-on-surface-variant',
+					]}
+				>
+					{t('nav.home')}
+				</span>
+			</a>
+
+			<a
+				href={getLocalizedPath('/#my-folders', lang)}
+				aria-current={isToolsActive ? 'page' : undefined}
+				class="group flex flex-col items-center justify-center gap-1 flex-1 max-w-[88px] min-h-[56px] focus-visible:outline-none"
+			>
+				<span
+					class:list={[
+						'w-16 h-8 rounded-full flex items-center justify-center transition-all duration-200 ease-m3 group-focus-visible:ring-2 group-focus-visible:ring-m3-primary',
+						isToolsActive
+							? 'bg-m3-secondary-container text-m3-on-secondary-container'
+							: 'text-m3-on-surface-variant group-hover:bg-m3-surface-high',
+					]}
+				>
+					<FolderOpen size={19} strokeWidth={isToolsActive ? 2.4 : 2} />
+				</span>
+				<span
+					class:list={[
+						'text-[11px] leading-tight truncate',
+						isToolsActive ? 'font-bold text-m3-on-surface' : 'font-medium text-m3-on-surface-variant',
+					]}
+				>
+					{t('nav.tools')}
+				</span>
+			</a>
+
+			<button
+				type="button"
+				data-open-palette
+				class="group flex flex-col items-center justify-center gap-1 flex-1 max-w-[88px] min-h-[56px] focus-visible:outline-none cursor-pointer"
+				aria-label={t('nav.search_trigger')}
+			>
+				<span class="w-16 h-8 rounded-full flex items-center justify-center text-m3-on-surface-variant group-hover:bg-m3-surface-high group-active:bg-m3-secondary-container group-active:text-m3-on-secondary-container transition-all duration-200 ease-m3 group-focus-visible:ring-2 group-focus-visible:ring-m3-primary">
+					<Search size={19} strokeWidth={2} />
+				</span>
+				<span class="text-[11px] leading-tight font-medium text-m3-on-surface-variant truncate">
+					{t('nav.search_trigger')}
+				</span>
+			</button>
+
+			<a
+				href={getLocalizedPath('/blog', lang)}
+				aria-current={isBlogActive ? 'page' : undefined}
+				class="group flex flex-col items-center justify-center gap-1 flex-1 max-w-[88px] min-h-[56px] focus-visible:outline-none"
+			>
+				<span
+					class:list={[
+						'w-16 h-8 rounded-full flex items-center justify-center transition-all duration-200 ease-m3 group-focus-visible:ring-2 group-focus-visible:ring-m3-primary',
+						isBlogActive
+							? 'bg-m3-secondary-container text-m3-on-secondary-container'
+							: 'text-m3-on-surface-variant group-hover:bg-m3-surface-high',
+					]}
+				>
+					<BookOpen size={19} strokeWidth={isBlogActive ? 2.4 : 2} />
+				</span>
+				<span
+					class:list={[
+						'text-[11px] leading-tight truncate',
+						isBlogActive ? 'font-bold text-m3-on-surface' : 'font-medium text-m3-on-surface-variant',
+					]}
+				>
+					{t('nav.blog')}
+				</span>
+			</a>
+		</nav>
+
 		<script is:inline>
-			// Auto-detect language on first visit (Lightweight fallback)
 			if (!localStorage.getItem('lumea_lang_detected') && window.location.pathname === '/') {
 				const browserLang = navigator.language.split('-')[0];
 				if (['id', 'es'].includes(browserLang)) {
@@ -195,7 +376,6 @@ const canonicalURL = new URL(getLocalizedPath(cleanPath, lang), baseUrl);
 				}
 			}
 
-			// Register service worker for offline support
 			if ('serviceWorker' in navigator) {
 				navigator.serviceWorker.register('/sw.js');
 			}
@@ -206,19 +386,25 @@ const canonicalURL = new URL(getLocalizedPath(cleanPath, lang), baseUrl);
 
 <style is:global>
 	:root {
-		--font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-		--font-outfit: 'Outfit', 'Inter', system-ui, sans-serif;
+		--font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+		--font-outfit: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 	}
-	
+
 	html {
 		scroll-behavior: smooth;
 	}
 
 	body {
 		font-family: var(--font-sans);
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
 	}
 
-	.font-outfit {
+	.font-outfit,
+	h1,
+	h2,
+	h3 {
 		font-family: var(--font-outfit);
+		letter-spacing: -0.015em;
 	}
 </style>

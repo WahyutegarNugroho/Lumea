@@ -14,7 +14,7 @@ Extracting or dividing portions of large PDF documents is a frequent task for bu
 2. **Extract Selected Pages:**
    Select specific pages from the visual thumbnail grid. Choose whether to combine them into **1 new PDF** or export them as **individual PDF files**.
 3. **Split Every Page:**
-   Instantly separate every single page into its own 1-page PDF document in a single click—ideal for bulk scanned invoices or multi-page receipts.
+   Instantly separate every single page into its own 1-page PDF document in a single click, ideal for bulk scanned invoices or multi-page receipts.
 
 ### When to Use Each Mode?
 

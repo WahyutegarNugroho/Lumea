@@ -9,7 +9,7 @@ Menghapus latar belakang dari foto sangat penting untuk fotografi produk, foto p
 
 ### Cara Kerjanya
 
-Lumea menggunakan model MediaPipe Selfie Segmentation untuk mendeteksi subjek dalam foto. Komputasi segmentasi berjalan pada GPU atau CPU perangkat Anda tanpa mengirim data ke server luar.
+Lumea menggunakan model segmentasi AI RMBG-1.4 yang berjalan secara lokal via WebAssembly di dalam Web Worker peramban Anda tanpa mengirim data ke server luar.
 
 ### Cara Menggunakan
 

@@ -1,24 +1,24 @@
 ---
-title: "Panduan Formatter dan Validator JSON"
-description: "Format, perindah, dan validasi data JSON secara instan dengan penyorotan sintaks dan deteksi kesalahan."
+title: "Panduan Pemformat dan Validator JSON"
+description: "Format, kecilkan, urutkan key, dan validasi struktur JSON secara instan di browser dengan lokasi error per baris."
 category: "dev"
 toolId: "json-formatter"
 ---
-JSON adalah tulang punggung API web modern. Lumea JSON Formatter membantu pengembang membersihkan data JSON yang berantakan dan menemukan kesalahan sintaks.
+Rapikan respons API yang padat, urutkan key objek secara alfabetis untuk kebutuhan perbandingan, dan temukan kesalahan sintaks langsung di browser.
 
-### Fitur
+### Kemampuan Alat Ini
 
-- **Perindah**: Menambahkan indentasi dan baris baru yang tepat untuk keterbacaan.
-- **Minifikasi**: Menghapus semua spasi untuk mengurangi ukuran file.
-- **Validasi**: Menunjukkan dengan tepat di mana struktur JSON Anda rusak.
+- Memformat JSON dengan indentasi 2 spasi, 4 spasi, atau tab agar objek bertingkat mudah dibaca.
+- Mengecilkan JSON menjadi satu baris ringkas tanpa spasi tambahan sebelum dikirim atau disimpan.
+- Mengurutkan key objek secara alfabetis hingga ke objek bertingkat tanpa mengubah urutan elemen array.
+- Memvalidasi sintaks secara langsung lengkap dengan nomor baris, kolom error, serta ukuran payload.
 
 ### Cara Menggunakan
 
-1. Tempel data JSON Anda ke area input.
-2. Klik "Beautify" untuk memformat dengan indentasi yang tepat.
-3. Klik "Minify" untuk mengompresi JSON.
-4. Salin hasilnya untuk digunakan dalam kode Anda.
+1. Tempel data JSON ke area editor, atau klik **Contoh** untuk memuat data awal.
+2. Pilih indentasi yang diinginkan, lalu klik **Format**, **Kecilkan**, atau **Urutkan Key**.
+3. Gunakan **Salin JSON** atau **Unduh .json** setelah status menampilkan **JSON Valid**.
 
 ### Privasi
 
-Data JSON Anda diproses sepenuhnya di browser Anda. Tidak ada data yang pernah dikirim ke server mana pun.
+Seluruh proses parsing, pemformatan, dan validasi berjalan lokal di memori browser Anda. Tidak ada data yang dikirim ke server.

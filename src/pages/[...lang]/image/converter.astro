@@ -10,7 +10,7 @@ import { useTranslations } from '../../../lib/i18n';
 const t = useTranslations(lang);
 ---
 
-<ToolLayout 
+<ToolLayout
 	title={t('tool.converter.title')}
 	description={t('tool.converter.desc')}
 	category="image"
@@ -20,10 +20,12 @@ const t = useTranslations(lang);
 
 	<div slot="guide">
 		<h3>{t('guide.converter.h1')}</h3>
+		<p>{t('guide.converter.p1')}</p>
 		<ul>
 			<li><strong>{t('guide.converter.f1_t')}:</strong> {t('guide.converter.f1_d')}</li>
 			<li><strong>{t('guide.converter.f2_t')}:</strong> {t('guide.converter.f2_d')}</li>
 			<li><strong>{t('guide.converter.f3_t')}:</strong> {t('guide.converter.f3_d')}</li>
+			<li><strong>{t('guide.converter.f4_t')}:</strong> {t('guide.converter.f4_d')}</li>
 		</ul>
 	</div>
 </ToolLayout>

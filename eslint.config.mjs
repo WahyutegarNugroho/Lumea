@@ -41,6 +41,6 @@ export default [
   
   // Global ignore patterns
   {
-    ignores: ['dist/**', 'node_modules/**', '.astro/**', '.vercel/**'],
+    ignores: ['dist/**', 'node_modules/**', '.astro/**', '.vercel/**', 'public/**'],
   },
 ];

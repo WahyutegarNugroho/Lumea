@@ -5,7 +5,7 @@ category: "pdf"
 toolId: "rotate"
 ---
 
-Los documentos escaneados a menudo contienen páginas desorientadas o invertidas. Lumea Rotar PDF le permite corregir permanentemente la orientación de sus documentos—ya sea rotando todas las páginas juntas o ajustando páginas específicas individualmente—con total privacidad.
+Los documentos escaneados a menudo contienen páginas desorientadas o invertidas. Lumea Rotar PDF le permite corregir permanentemente la orientación de sus documentos, ya sea rotando todas las páginas juntas o ajustando páginas específicas individualmente, con total privacidad.
 
 ### Características Principales
 

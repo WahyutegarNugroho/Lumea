@@ -13,7 +13,7 @@ import {
   X, 
   ChevronLeft, 
   ChevronRight, 
-  RotateCcw as ResetIcon,
+  LayoutGrid,
   SlidersHorizontal
 } from 'lucide-react';
 import { useTranslations } from '../../lib/i18n';
@@ -45,6 +45,8 @@ const FALLBACKS: Record<string, Record<string, string>> = {
     'ui.select_all': 'Select All',
     'ui.deselect_all': 'Deselect',
     'ui.pages_modified': 'pages modified',
+    'ui.pages_selected': 'pages selected',
+    'ui.pages_count': 'Pages',
     'ui.original_orientation': 'Original',
     'ui.landscape': 'Landscape',
     'ui.portrait': 'Portrait',
@@ -56,6 +58,17 @@ const FALLBACKS: Record<string, Record<string, string>> = {
     'ui.quick_look': 'Quick View',
     'ui.close': 'Close',
     'ui.page': 'Page',
+    'ui.page_prev': 'Previous',
+    'ui.page_next': 'Next',
+    'ui.rotate_left': '90° Left',
+    'ui.rotate_right': '90° Right',
+    'ui.quick_document_rotation': 'Quick Document Rotation',
+    'ui.selected_pages_actions': 'Selected Pages Actions',
+    'ui.total_pages': 'Total Pages',
+    'ui.modified_pages_label': 'Modified Pages',
+    'ui.rotate_tab_pages': 'Pages Grid',
+    'ui.rotate_tab_controls': 'Rotate & Save',
+    'ui.rotate_privacy_desc': 'Your PDF pages never leave your device. Page orientation changes and previews run 100% locally in your browser.',
     'ui.generating_previews': 'Loading pages...',
     'ui.error_rotate_failed': 'Failed to rotate PDF. Please try again.'
   },
@@ -69,6 +82,8 @@ const FALLBACKS: Record<string, Record<string, string>> = {
     'ui.select_all': 'Pilih Semua',
     'ui.deselect_all': 'Batal Pilih',
     'ui.pages_modified': 'halaman diubah',
+    'ui.pages_selected': 'halaman terpilih',
+    'ui.pages_count': 'Halaman',
     'ui.original_orientation': 'Asli',
     'ui.landscape': 'Landscape',
     'ui.portrait': 'Portrait',
@@ -80,6 +95,17 @@ const FALLBACKS: Record<string, Record<string, string>> = {
     'ui.quick_look': 'Perbesar',
     'ui.close': 'Tutup',
     'ui.page': 'Halaman',
+    'ui.page_prev': 'Sebelumnya',
+    'ui.page_next': 'Berikutnya',
+    'ui.rotate_left': '90° ke Kiri',
+    'ui.rotate_right': '90° ke Kanan',
+    'ui.quick_document_rotation': 'Rotasi Cepat Dokumen',
+    'ui.selected_pages_actions': 'Aksi Halaman Terpilih',
+    'ui.total_pages': 'Total Halaman',
+    'ui.modified_pages_label': 'Halaman Diubah',
+    'ui.rotate_tab_pages': 'Grid Halaman',
+    'ui.rotate_tab_controls': 'Rotasi & Simpan',
+    'ui.rotate_privacy_desc': 'Halaman PDF Anda tetap berada di perangkat Anda. Pemutaran orientasi dan pratinjau diproses 100% lokal di peramban.',
     'ui.generating_previews': 'Memuat pratinjau...',
     'ui.error_rotate_failed': 'Gagal memutar PDF. Silakan coba lagi.'
   },
@@ -93,6 +119,8 @@ const FALLBACKS: Record<string, Record<string, string>> = {
     'ui.select_all': 'Seleccionar todo',
     'ui.deselect_all': 'Deseleccionar',
     'ui.pages_modified': 'páginas modificadas',
+    'ui.pages_selected': 'páginas seleccionadas',
+    'ui.pages_count': 'Páginas',
     'ui.original_orientation': 'Original',
     'ui.landscape': 'Horizontal',
     'ui.portrait': 'Vertical',
@@ -104,6 +132,17 @@ const FALLBACKS: Record<string, Record<string, string>> = {
     'ui.quick_look': 'Vista previa',
     'ui.close': 'Cerrar',
     'ui.page': 'Página',
+    'ui.page_prev': 'Anterior',
+    'ui.page_next': 'Siguiente',
+    'ui.rotate_left': '90° a la Izquierda',
+    'ui.rotate_right': '90° a la Derecha',
+    'ui.quick_document_rotation': 'Rotación Rápida del Documento',
+    'ui.selected_pages_actions': 'Acciones en Páginas Seleccionadas',
+    'ui.total_pages': 'Páginas Totales',
+    'ui.modified_pages_label': 'Páginas Modificadas',
+    'ui.rotate_tab_pages': 'Páginas',
+    'ui.rotate_tab_controls': 'Rotar y Guardar',
+    'ui.rotate_privacy_desc': 'Sus páginas PDF nunca salen de su dispositivo. La rotación y vista previa se ejecutan 100% en su navegador.',
     'ui.generating_previews': 'Cargando páginas...',
     'ui.error_rotate_failed': 'Error al rotar PDF. Por favor, inténtelo de nuevo.'
   }
@@ -158,6 +197,7 @@ function PdfRotate({ lang = 'en' }: Props) {
   const [renderedCount, setRenderedCount] = useState<number>(0);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'pages' | 'controls'>('pages');
 
   // Quick look state
   const [quickLookIndex, setQuickLookIndex] = useState<number | null>(null);
@@ -412,377 +452,493 @@ function PdfRotate({ lang = 'en' }: Props) {
   const modifiedCount = countModifiedPages(pages);
   const currentQuickLookItem = quickLookIndex !== null ? pages[quickLookIndex - 1] : null;
 
+  const handleReset = () => {
+    setFile(null);
+    setPages([]);
+    setSelectedPages([]);
+    setRenderedCount(0);
+    setOutputName('');
+    setMobileTab('pages');
+    pdfJsDocRef.current = null;
+    storedBufferRef.current = null;
+  };
+
   if (!file) {
-    return <Dropzone onFilesSelected={handleFiles} accept="application/pdf" lang={lang} />;
+    return (
+      <div className="space-y-6">
+        <Dropzone onFilesSelected={handleFiles} accept="application/pdf" lang={lang} />
+        <PrivacyShieldCard t={t} descKey="ui.rotate_privacy_desc" decorIcon={RotateCw} />
+      </div>
+    );
   }
 
   return (
-    <div className="flex flex-col lg:flex-row gap-8 min-h-[600px]">
-      {/* Left Area: Visual Thumbnails & Multi-action Toolbar */}
-      <div className="flex-1 flex flex-col bg-zinc-100 dark:bg-zinc-900 rounded-xl p-4 sm:p-6 border border-zinc-200 dark:border-zinc-800">
-        
-        {/* Top Control Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-zinc-200/80 dark:border-zinc-800">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-300">
-              {pages.length} {t('ui.page')}
-            </span>
-            {modifiedCount > 0 && (
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-2xs">
-                {modifiedCount} {t('ui.pages_modified')}
-              </span>
-            )}
-            {selectedPages.length > 0 && (
-              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
-                {selectedPages.length} terpilih
-              </span>
-            )}
+    <div className="space-y-6">
+      {/* Top Workbench Bar */}
+      <div className="bg-m3-surface-container rounded-[28px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-2xl bg-m3-primary-container flex items-center justify-center shrink-0 text-m3-on-primary-container">
+            <FileText size={20} />
           </div>
-
-          {/* Quick Selection Filters */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={selectAll}
-              className="px-2.5 py-1 text-xs font-semibold rounded bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
-            >
-              {t('ui.select_all')}
-            </button>
-            <button
-              type="button"
-              onClick={deselectAll}
-              className="px-2.5 py-1 text-xs font-semibold rounded bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
-            >
-              {t('ui.deselect_all')}
-            </button>
-            <button
-              type="button"
-              onClick={selectLandscapeOnly}
-              className="px-2.5 py-1 text-xs font-semibold rounded bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
-            >
-              {t('ui.select_landscape')}
-            </button>
-            <button
-              type="button"
-              onClick={selectPortraitOnly}
-              className="px-2.5 py-1 text-xs font-semibold rounded bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
-            >
-              {t('ui.select_portrait')}
-            </button>
-            {modifiedCount > 0 && (
-              <button
-                type="button"
-                onClick={resetAllRotations}
-                className="px-2.5 py-1 text-xs font-semibold rounded bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-900 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer flex items-center gap-1"
-              >
-                <ResetIcon size={12} />
-                <span>{t('ui.reset_rotation')}</span>
-              </button>
-            )}
+          <div className="min-w-0">
+            <h3 className="font-bold text-m3-on-surface text-sm sm:text-base truncate">
+              {file.name}
+            </h3>
+            <p className="text-xs text-m3-on-surface-variant tabular-nums">
+              {(file.size / 1024).toFixed(1)} KB · {pages.length} {t('ui.pages_count')}
+              {modifiedCount > 0 ? ` · ${modifiedCount} ${t('ui.pages_modified')}` : ''}
+            </p>
           </div>
         </div>
 
-        {/* Thumbnails Grid */}
-        <div className="flex-1 overflow-y-auto max-h-[720px] pr-1 relative">
-          {isPreviewLoading && pages.length === 0 && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-100/60 dark:bg-zinc-900/60 backdrop-blur-xs z-20">
-              <div className="w-10 h-10 border-4 border-zinc-300 dark:border-zinc-700 border-t-zinc-900 dark:border-t-zinc-100 rounded-full animate-spin mb-4" />
-              <p className="text-sm font-bold text-zinc-600 dark:text-zinc-300 animate-pulse">{t('ui.generating_previews')}</p>
-            </div>
-          )}
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={handleReset}
+            disabled={isProcessing}
+            className="tool-button-secondary min-h-[44px] w-full sm:w-auto px-4 py-2 text-xs font-semibold flex items-center justify-center gap-1.5"
+          >
+            <RotateCcw size={14} />
+            <span>{t('ui.select_another_file')}</span>
+          </button>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-4 gap-4">
-            {pages.map((item) => {
-              const isSelected = selectedPages.includes(item.pageNumber);
-              const isModified = (item.addedRotation % 360) !== 0;
-
-              return (
-                <div
-                  key={item.pageNumber}
-                  className={`relative aspect-[1/1.4] bg-white dark:bg-zinc-950 rounded-xl border-2 transition-all group overflow-hidden ${
-                    isSelected
-                      ? 'border-zinc-900 dark:border-zinc-100 ring-2 ring-zinc-900/10 dark:ring-zinc-100/20 shadow-xs'
-                      : isModified
-                      ? 'border-zinc-700 dark:border-zinc-300'
-                      : 'border-zinc-200/80 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600'
-                  }`}
-                >
-                  {/* Thumbnail Image with live CSS rotation */}
-                  <div className="w-full h-full p-2 flex flex-col items-center justify-center overflow-hidden">
-                    {item.dataUrl ? (
-                      <div 
-                        className="w-full h-full flex items-center justify-center transition-transform duration-300"
-                        style={{ transform: `rotate(${item.addedRotation}deg)` }}
-                      >
-                        <img 
-                          src={item.dataUrl} 
-                          className="max-w-full max-h-full object-contain rounded shadow-2xs" 
-                          alt="" 
-                        />
-                      </div>
-                    ) : (
-                      <div 
-                        className="w-full h-full flex flex-col items-center justify-center bg-zinc-50 dark:bg-zinc-900/50 rounded border border-dashed border-zinc-200 dark:border-zinc-800 p-2 text-center transition-transform duration-300"
-                        style={{ transform: `rotate(${item.addedRotation}deg)` }}
-                      >
-                        <FileText size={28} className="text-zinc-400 mb-1" />
-                        <span className="text-xs font-mono font-bold text-zinc-600 dark:text-zinc-300">
-                          {item.pageNumber}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Top-Right: Selection Checkbox */}
-                  <button
-                    type="button"
-                    onClick={() => togglePageSelection(item.pageNumber)}
-                    className={`absolute top-2 right-2 w-7 h-7 rounded-md border flex items-center justify-center transition-all cursor-pointer z-10 ${
-                      isSelected 
-                        ? 'bg-zinc-900 dark:bg-zinc-100 border-zinc-900 dark:border-zinc-100 text-white dark:text-zinc-900' 
-                        : 'bg-white/90 dark:bg-zinc-900/90 border-zinc-300 dark:border-zinc-700 text-transparent hover:text-zinc-400'
-                    }`}
-                    aria-label={`${t('ui.page')} ${item.pageNumber}`}
-                  >
-                    <Check size={14} className={isSelected ? 'opacity-100 stroke-[3]' : 'opacity-0'} />
-                  </button>
-
-                  {/* Top-Left: Angle Badge (shown when rotated) */}
-                  {isModified && (
-                    <div className="absolute top-2 left-2 z-10">
-                      <span className="px-1.5 py-0.5 rounded bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 text-[10px] font-mono font-bold shadow-2xs">
-                        +{item.addedRotation}°
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Bottom: Quick Actions Bar (Rotate ↺, Page #, Rotate ↻) */}
-                  <div className="absolute bottom-0 inset-x-0 p-1.5 bg-gradient-to-t from-black/70 via-black/40 to-transparent flex items-center justify-between z-10">
-                    <button
-                      type="button"
-                      onClick={() => rotateSinglePage(item.pageNumber, 'ccw')}
-                      className="p-1 rounded bg-white/90 dark:bg-zinc-900/90 hover:bg-white text-zinc-800 dark:text-zinc-200 transition-colors cursor-pointer shadow-xs"
-                      title={t('ui.rotate_left')}
-                      aria-label={`${t('ui.rotate_left')} ${item.pageNumber}`}
-                    >
-                      <RotateCcw size={13} />
-                    </button>
-
-                    <span className="text-[11px] font-mono font-bold text-white px-1.5">
-                      #{item.pageNumber}
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={() => rotateSinglePage(item.pageNumber, 'cw')}
-                      className="p-1 rounded bg-white/90 dark:bg-zinc-900/90 hover:bg-white text-zinc-800 dark:text-zinc-200 transition-colors cursor-pointer shadow-xs"
-                      title={t('ui.rotate_right')}
-                      aria-label={`${t('ui.rotate_right')} ${item.pageNumber}`}
-                    >
-                      <RotateCw size={13} />
-                    </button>
-                  </div>
-
-                  {/* Quick Look hover button */}
-                  {item.dataUrl && (
-                    <button
-                      type="button"
-                      onClick={() => openQuickLook(item.pageNumber)}
-                      className="absolute inset-0 m-auto w-9 h-9 rounded-full bg-white/95 dark:bg-zinc-900/95 border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer shadow-md z-10"
-                      title={t('ui.quick_look')}
-                      aria-label={`${t('ui.quick_look')} ${item.pageNumber}`}
-                    >
-                      <Eye size={16} />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Load More Pagination */}
-          {renderedCount < pages.length && (
-            <div className="flex items-center justify-center pt-6 pb-2">
-              <button
-                type="button"
-                onClick={loadMorePages}
-                disabled={isPreviewLoading}
-                className="px-4 py-2 text-xs font-bold rounded-lg bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
-              >
-                {t('ui.load_more_pages')} ({renderedCount} / {pages.length})
-              </button>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={saveRotatedPdf}
+            disabled={isProcessing}
+            className="tool-button-primary min-h-[44px] w-full sm:w-auto px-5 py-2 text-xs font-bold flex items-center justify-center gap-2 shadow-xs"
+          >
+            {isProcessing ? (
+              <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <Download size={15} />
+            )}
+            <span>{isProcessing ? t('ui.saving_pdf') : t('ui.save_download')}</span>
+          </button>
         </div>
       </div>
 
-      {/* Right Area: Rotate Controls & Sidebar */}
-      <div className="w-full lg:w-88 space-y-6">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 shadow-xs space-y-6">
-          
-          {/* Global Rotate Buttons */}
-          <div>
-            <label className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2.5 flex items-center gap-1.5">
-              <SlidersHorizontal size={14} />
-              <span>Rotasi Cepat Dokumen</span>
-            </label>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => rotateAllPages('ccw')}
-                className="py-2.5 px-3 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg font-bold flex flex-col items-center justify-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer text-xs"
-              >
-                <RotateCcw size={16} />
-                <span>{t('ui.rotate_all_left')}</span>
-              </button>
+      {/* Mobile Segmented Tab Switcher (< 1024px) */}
+      <div
+        className="flex lg:hidden bg-m3-surface-container p-1 rounded-2xl gap-1"
+        role="tablist"
+        aria-label={t('ui.rotate_tab_pages')}
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'pages'}
+          onClick={() => setMobileTab('pages')}
+          className={`flex-1 min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+            mobileTab === 'pages'
+              ? 'bg-m3-primary text-m3-on-primary shadow-xs'
+              : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+          }`}
+        >
+          <LayoutGrid size={15} />
+          <span>{t('ui.rotate_tab_pages')}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'controls'}
+          onClick={() => setMobileTab('controls')}
+          className={`flex-1 min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+            mobileTab === 'controls'
+              ? 'bg-m3-primary text-m3-on-primary shadow-xs'
+              : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+          }`}
+        >
+          <SlidersHorizontal size={15} />
+          <span>{t('ui.rotate_tab_controls')}</span>
+        </button>
+      </div>
 
-              <button
-                type="button"
-                onClick={() => rotateAllPages('cw')}
-                className="py-2.5 px-3 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg font-bold flex flex-col items-center justify-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer text-xs"
-              >
-                <RotateCw size={16} />
-                <span>{t('ui.rotate_all_right')}</span>
-              </button>
+      <div className="flex flex-col lg:flex-row lg:items-start gap-6">
+        {/* Left Area: Visual Thumbnails & Multi-action Toolbar */}
+        <div
+          className={`flex-1 flex flex-col bg-m3-surface-container rounded-[28px] p-4 sm:p-6 ${
+            mobileTab === 'pages' ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
+          {/* Top Control Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-m3-outline-variant/40">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-m3-on-surface-variant tabular-nums">
+                {pages.length} {t('ui.pages_count')}
+              </span>
+              {modifiedCount > 0 && (
+                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container tabular-nums">
+                  {modifiedCount} {t('ui.pages_modified')}
+                </span>
+              )}
+              {selectedPages.length > 0 && (
+                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-m3-secondary-container text-m3-on-secondary-container tabular-nums">
+                  {selectedPages.length} {t('ui.pages_selected')}
+                </span>
+              )}
             </div>
-          </div>
 
-          {/* Selected Pages Actions */}
-          {selectedPages.length > 0 && (
-            <div className="p-3 bg-zinc-50 dark:bg-zinc-950 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-2">
-              <div className="flex justify-between items-center text-xs font-bold text-zinc-700 dark:text-zinc-300">
-                <span>Aksi Halaman Terpilih</span>
-                <span className="font-mono text-zinc-900 dark:text-zinc-100">({selectedPages.length})</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
+            {/* Quick Selection Filters */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={selectAll}
+                className="min-h-[36px] px-3.5 py-1.5 text-xs font-semibold rounded-full bg-m3-surface-low text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+              >
+                {t('ui.select_all')}
+              </button>
+              <button
+                type="button"
+                onClick={deselectAll}
+                className="min-h-[36px] px-3.5 py-1.5 text-xs font-semibold rounded-full bg-m3-surface-low text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+              >
+                {t('ui.deselect_all')}
+              </button>
+              <button
+                type="button"
+                onClick={selectLandscapeOnly}
+                className="min-h-[36px] px-3.5 py-1.5 text-xs font-semibold rounded-full bg-m3-surface-low text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+              >
+                {t('ui.select_landscape')}
+              </button>
+              <button
+                type="button"
+                onClick={selectPortraitOnly}
+                className="min-h-[36px] px-3.5 py-1.5 text-xs font-semibold rounded-full bg-m3-surface-low text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+              >
+                {t('ui.select_portrait')}
+              </button>
+              {modifiedCount > 0 && (
                 <button
                   type="button"
-                  onClick={() => rotateSelectedPages('ccw')}
-                  className="py-2 px-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-md font-semibold text-[11px] flex items-center justify-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+                  onClick={resetAllRotations}
+                  className="min-h-[36px] px-3.5 py-1.5 text-xs font-semibold rounded-full bg-m3-error-container text-m3-on-error-container hover:brightness-96 transition-all cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-error"
                 >
                   <RotateCcw size={13} />
-                  <span>Kiri 90°</span>
+                  <span>{t('ui.reset_rotation')}</span>
                 </button>
+              )}
+            </div>
+          </div>
+
+          {/* Thumbnails Grid */}
+          <div className="flex-1 overflow-y-auto max-h-[720px] pr-1 relative min-h-[260px]">
+            {isPreviewLoading && pages.length === 0 && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="absolute inset-0 flex flex-col items-center justify-center bg-m3-surface-container/90 z-20"
+              >
+                <div className="w-10 h-10 border-4 border-m3-primary/30 border-t-m3-primary rounded-full animate-spin mb-4" />
+                <p className="text-sm font-bold text-m3-on-surface animate-pulse">{t('ui.generating_previews')}</p>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              {pages.map((item) => {
+                const isSelected = selectedPages.includes(item.pageNumber);
+                const isModified = (item.addedRotation % 360) !== 0;
+
+                return (
+                  <div
+                    key={item.pageNumber}
+                    className={`relative aspect-[1/1.4] bg-m3-surface-lowest dark:bg-m3-surface-high rounded-2xl border-2 transition-all group overflow-hidden ${
+                      isSelected
+                        ? 'border-m3-primary ring-2 ring-m3-primary/30 shadow-xs'
+                        : isModified
+                        ? 'border-m3-tertiary'
+                        : 'border-transparent hover:border-m3-outline-variant'
+                    }`}
+                  >
+                    {/* Thumbnail Image with live CSS rotation */}
+                    <div className="w-full h-full p-2.5 pt-11 pb-11 flex flex-col items-center justify-center overflow-hidden">
+                      {item.dataUrl ? (
+                        <div 
+                          className="w-full h-full flex items-center justify-center transition-transform duration-300"
+                          style={{ transform: `rotate(${item.addedRotation}deg)` }}
+                        >
+                          <img 
+                            src={item.dataUrl} 
+                            className="max-w-full max-h-full object-contain rounded shadow-2xs" 
+                            alt={`${t('ui.page')} ${item.pageNumber}`}
+                          />
+                        </div>
+                      ) : (
+                        <div 
+                          className="w-full h-full flex flex-col items-center justify-center bg-m3-surface-low rounded-xl border border-dashed border-m3-outline-variant p-2 text-center transition-transform duration-300"
+                          style={{ transform: `rotate(${item.addedRotation}deg)` }}
+                        >
+                          <FileText size={28} className="text-m3-on-surface-variant mb-1" />
+                          <span className="text-xs tabular-nums font-bold text-m3-on-surface-variant">
+                            {item.pageNumber}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Top Overlay Controls Row: Quick View + Angle Badge (Left) & Selection Checkbox (Right) */}
+                    <div className="absolute top-1.5 inset-x-1.5 flex items-center justify-between gap-1 z-10 pointer-events-none">
+                      <div className="flex items-center gap-1 pointer-events-auto">
+                        {item.dataUrl && (
+                          <button
+                            type="button"
+                            onClick={() => openQuickLook(item.pageNumber)}
+                            className="min-w-[36px] min-h-[36px] rounded-full bg-m3-surface-lowest/90 hover:bg-m3-secondary-container text-m3-on-surface hover:text-m3-on-secondary-container transition-colors flex items-center justify-center cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+                            title={t('ui.quick_look')}
+                            aria-label={`${t('ui.quick_look')} ${item.pageNumber}`}
+                          >
+                            <Eye size={15} />
+                          </button>
+                        )}
+                        {isModified && (
+                          <span className="px-2 py-0.5 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[10px] tabular-nums font-bold shadow-2xs whitespace-nowrap">
+                            +{item.addedRotation}°
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => togglePageSelection(item.pageNumber)}
+                        aria-pressed={isSelected}
+                        className={`pointer-events-auto min-w-[36px] min-h-[36px] rounded-full border flex items-center justify-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${
+                          isSelected 
+                            ? 'bg-m3-primary border-m3-primary text-m3-on-primary' 
+                            : 'bg-m3-surface-lowest/90 border-m3-outline-variant text-transparent hover:text-m3-on-surface-variant'
+                        }`}
+                        aria-label={`${t('ui.page')} ${item.pageNumber}`}
+                      >
+                        <Check size={15} className={isSelected ? 'opacity-100 stroke-[3]' : 'opacity-0'} />
+                      </button>
+                    </div>
+
+                    {/* Bottom: Quick Actions Bar (Rotate CCW, Page #, Rotate CW) */}
+                    <div className="absolute bottom-0 inset-x-0 p-1.5 bg-gradient-to-t from-black/75 via-black/40 to-transparent flex items-center justify-between z-10">
+                      <button
+                        type="button"
+                        onClick={() => rotateSinglePage(item.pageNumber, 'ccw')}
+                        className="min-w-[36px] min-h-[36px] rounded-full bg-m3-surface-lowest/95 hover:bg-m3-secondary-container text-m3-on-surface hover:text-m3-on-secondary-container transition-colors flex items-center justify-center cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+                        title={t('ui.rotate_left')}
+                        aria-label={`${t('ui.rotate_left')} ${item.pageNumber}`}
+                      >
+                        <RotateCcw size={15} />
+                      </button>
+
+                      <span className="text-xs tabular-nums font-bold text-white px-1.5">
+                        #{item.pageNumber}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => rotateSinglePage(item.pageNumber, 'cw')}
+                        className="min-w-[36px] min-h-[36px] rounded-full bg-m3-surface-lowest/95 hover:bg-m3-secondary-container text-m3-on-surface hover:text-m3-on-secondary-container transition-colors flex items-center justify-center cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+                        title={t('ui.rotate_right')}
+                        aria-label={`${t('ui.rotate_right')} ${item.pageNumber}`}
+                      >
+                        <RotateCw size={15} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Load More Pagination */}
+            {renderedCount < pages.length && (
+              <div className="flex items-center justify-center pt-6 pb-2">
                 <button
                   type="button"
-                  onClick={() => rotateSelectedPages('cw')}
-                  className="py-2 px-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-md font-semibold text-[11px] flex items-center justify-center gap-1 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+                  onClick={loadMorePages}
+                  disabled={isPreviewLoading}
+                  className="tool-button-secondary min-h-[44px] text-xs py-2 flex items-center justify-center"
                 >
-                  <RotateCw size={13} />
-                  <span>Kanan 90°</span>
+                  {t('ui.load_more_pages')} ({renderedCount} / {pages.length})
                 </button>
               </div>
-            </div>
-          )}
-
-          {/* Output Filename Field */}
-          <div>
-            <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1.5 block">
-              {t('ui.output_filename')}
-            </label>
-            <input
-              type="text"
-              value={outputName}
-              onChange={(e) => setOutputName(e.target.value)}
-              placeholder="rotated-document"
-              className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs font-mono text-zinc-900 dark:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
-            />
-          </div>
-
-          {/* Telemetry Summary Card */}
-          <div className="p-4 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl space-y-2 text-xs">
-            <div className="flex justify-between text-zinc-500 dark:text-zinc-400">
-              <span>{t('ui.source_document')}</span>
-              <span className="font-mono font-medium text-zinc-700 dark:text-zinc-300 truncate max-w-[130px]">
-                {file.name}
-              </span>
-            </div>
-            <div className="flex justify-between text-zinc-500 dark:text-zinc-400">
-              <span>Total Halaman</span>
-              <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100">
-                {pages.length}
-              </span>
-            </div>
-            <div className="flex justify-between text-zinc-500 dark:text-zinc-400">
-              <span>Halaman Diubah</span>
-              <span className={`font-mono font-bold ${modifiedCount > 0 ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400'}`}>
-                {modifiedCount}
-              </span>
-            </div>
-          </div>
-
-          {/* Save Action Buttons */}
-          <div className="space-y-3 pt-2">
-            <button 
-              type="button"
-              onClick={saveRotatedPdf}
-              disabled={isProcessing}
-              className="w-full py-3 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-zinc-800 dark:hover:bg-white transition-all shadow-xs disabled:opacity-50 cursor-pointer"
-            >
-              {isProcessing ? (
-                <div className="w-5 h-5 border-2 border-zinc-300 border-t-zinc-900 dark:border-zinc-600 dark:border-t-zinc-100 rounded-full animate-spin" />
-              ) : (
-                <Download size={18} />
-              )}
-              <span>
-                {isProcessing ? t('ui.saving_pdf') : t('ui.save_download')}
-              </span>
-            </button>
-
-            <button 
-              type="button"
-              onClick={() => {
-                setFile(null);
-                setPages([]);
-                pdfJsDocRef.current = null;
-                storedBufferRef.current = null;
-              }} 
-              disabled={isProcessing}
-              className="w-full py-2 bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800 rounded-lg font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-all text-xs cursor-pointer"
-            >
-              {t('ui.select_another_file')}
-            </button>
+            )}
           </div>
         </div>
 
-        <PrivacyShieldCard t={t} descKey="ui.split_privacy_desc" decorIcon={RotateCw} />
+        {/* Right Area: Rotate Controls & Sidebar */}
+        <div
+          className={`w-full lg:w-[360px] shrink-0 space-y-5 lg:sticky lg:top-6 ${
+            mobileTab === 'controls' ? 'block' : 'hidden lg:block'
+          }`}
+        >
+          <div className="bg-m3-surface-container rounded-[28px] p-5 sm:p-6 space-y-6">
+            
+            {/* Global Rotate Buttons */}
+            <div>
+              <span
+                id="quick-rotation-label"
+                className="text-xs font-bold uppercase tracking-wider text-m3-on-surface-variant mb-2.5 flex items-center gap-1.5"
+              >
+                <SlidersHorizontal size={14} className="text-m3-primary" />
+                <span>{t('ui.quick_document_rotation')}</span>
+              </span>
+              <div
+                className="grid grid-cols-2 gap-2.5"
+                role="group"
+                aria-labelledby="quick-rotation-label"
+              >
+                <button
+                  type="button"
+                  onClick={() => rotateAllPages('ccw')}
+                  className="min-h-[64px] py-3.5 px-3 bg-m3-surface-low hover:bg-m3-surface-high rounded-2xl font-bold flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer text-xs text-m3-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+                >
+                  <RotateCcw size={17} className="text-m3-primary" />
+                  <span>{t('ui.rotate_all_left')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => rotateAllPages('cw')}
+                  className="min-h-[64px] py-3.5 px-3 bg-m3-surface-low hover:bg-m3-surface-high rounded-2xl font-bold flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer text-xs text-m3-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+                >
+                  <RotateCw size={17} className="text-m3-primary" />
+                  <span>{t('ui.rotate_all_right')}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Selected Pages Actions */}
+            {selectedPages.length > 0 && (
+              <div className="p-4 bg-m3-secondary-container text-m3-on-secondary-container rounded-2xl space-y-2.5">
+                <div className="flex justify-between items-center text-xs font-bold">
+                  <span>{t('ui.selected_pages_actions')}</span>
+                  <span className="tabular-nums">({selectedPages.length})</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => rotateSelectedPages('ccw')}
+                    className="min-h-[40px] py-2 px-3 bg-m3-surface-lowest/90 text-m3-on-surface rounded-full font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-m3-surface-lowest transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+                  >
+                    <RotateCcw size={13} />
+                    <span>{t('ui.rotate_left')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => rotateSelectedPages('cw')}
+                    className="min-h-[40px] py-2 px-3 bg-m3-surface-lowest/90 text-m3-on-surface rounded-full font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-m3-surface-lowest transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+                  >
+                    <RotateCw size={13} />
+                    <span>{t('ui.rotate_right')}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Output Filename Field */}
+            <div>
+              <label htmlFor="output-filename-input" className="text-xs font-bold text-m3-on-surface mb-1.5 block">
+                {t('ui.output_filename')}
+              </label>
+              <input
+                id="output-filename-input"
+                type="text"
+                value={outputName}
+                onChange={(e) => setOutputName(e.target.value)}
+                placeholder="rotated-document"
+                className="w-full min-h-[42px] px-4 py-2.5 bg-m3-surface-high rounded-full text-xs font-medium text-m3-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+              />
+            </div>
+
+            {/* Telemetry Summary Card */}
+            <div className="p-4 bg-m3-surface-low rounded-2xl space-y-2 text-xs">
+              <div className="flex justify-between gap-2 text-m3-on-surface-variant">
+                <span>{t('ui.source_document')}</span>
+                <span className="font-medium text-m3-on-surface truncate max-w-[150px]">
+                  {file.name}
+                </span>
+              </div>
+              <div className="flex justify-between text-m3-on-surface-variant">
+                <span>{t('ui.total_pages')}</span>
+                <span className="tabular-nums font-bold text-m3-on-surface">
+                  {pages.length}
+                </span>
+              </div>
+              <div className="flex justify-between text-m3-on-surface-variant">
+                <span>{t('ui.modified_pages_label')}</span>
+                <span className={`tabular-nums font-bold ${modifiedCount > 0 ? 'text-m3-tertiary' : 'text-m3-on-surface-variant'}`}>
+                  {modifiedCount}
+                </span>
+              </div>
+            </div>
+
+            {/* Save Action Buttons */}
+            <div className="space-y-3 pt-1">
+              <button 
+                type="button"
+                onClick={saveRotatedPdf}
+                disabled={isProcessing}
+                className="w-full min-h-[46px] tool-button-primary py-3 flex items-center justify-center gap-2 text-sm font-bold shadow-xs"
+              >
+                {isProcessing ? (
+                  <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <Download size={18} />
+                )}
+                <span>
+                  {isProcessing ? t('ui.saving_pdf') : t('ui.save_download')}
+                </span>
+              </button>
+
+              <button 
+                type="button"
+                onClick={handleReset} 
+                disabled={isProcessing}
+                className="w-full min-h-[44px] tool-button-secondary text-xs flex items-center justify-center gap-1.5"
+              >
+                <RotateCcw size={14} />
+                <span>{t('ui.select_another_file')}</span>
+              </button>
+            </div>
+          </div>
+
+          <PrivacyShieldCard t={t} descKey="ui.rotate_privacy_desc" decorIcon={RotateCw} />
+        </div>
       </div>
 
       {/* Quick Look High-Res Modal */}
       {quickLookIndex !== null && currentQuickLookItem && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-2 sm:p-4"
           role="dialog"
           aria-modal="true"
+          aria-label={`${t('ui.quick_look')} - ${t('ui.page')} ${quickLookIndex}`}
         >
-          <div className="relative bg-white dark:bg-zinc-900 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+          <div className="relative bg-m3-surface-high rounded-[22px] sm:rounded-[28px] max-w-2xl w-full max-h-[96dvh] sm:max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             {/* Modal Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-zinc-800">
-              <div className="flex items-center gap-3">
-                <span className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
+            <div className="flex items-center justify-between px-4 py-2.5 sm:px-6 sm:py-4 border-b border-m3-outline-variant/40 shrink-0">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <span className="font-bold text-xs sm:text-sm text-m3-on-surface tabular-nums">
                   {t('ui.page')} {quickLookIndex} / {pages.length}
                 </span>
                 {currentQuickLookItem.addedRotation !== 0 && (
-                  <span className="px-2 py-0.5 rounded bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 text-xs font-mono font-bold">
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container text-[11px] sm:text-xs tabular-nums font-bold">
                     +{currentQuickLookItem.addedRotation}°
                   </span>
                 )}
-                <div className="flex items-center gap-1 ml-2">
+                <div className="flex items-center gap-1.5 ml-1 sm:ml-2">
                   <button
                     type="button"
                     onClick={() => rotateSinglePage(quickLookIndex, 'ccw')}
-                    className="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 text-zinc-700 dark:text-zinc-300 cursor-pointer"
+                    className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-m3-surface-container hover:bg-m3-surface-highest text-m3-on-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
                     title={t('ui.rotate_left')}
+                    aria-label={`${t('ui.rotate_left')} ${quickLookIndex}`}
                   >
-                    <RotateCcw size={14} />
+                    <RotateCcw size={16} />
                   </button>
                   <button
                     type="button"
                     onClick={() => rotateSinglePage(quickLookIndex, 'cw')}
-                    className="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 text-zinc-700 dark:text-zinc-300 cursor-pointer"
+                    className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-m3-surface-container hover:bg-m3-surface-highest text-m3-on-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
                     title={t('ui.rotate_right')}
+                    aria-label={`${t('ui.rotate_right')} ${quickLookIndex}`}
                   >
-                    <RotateCw size={14} />
+                    <RotateCw size={16} />
                   </button>
                 </div>
               </div>
@@ -790,7 +946,7 @@ function PdfRotate({ lang = 'en' }: Props) {
               <button
                 type="button"
                 onClick={closeQuickLook}
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-m3-on-surface-variant hover:bg-m3-surface-highest hover:text-m3-on-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
                 aria-label={t('ui.close')}
               >
                 <X size={18} />
@@ -798,47 +954,47 @@ function PdfRotate({ lang = 'en' }: Props) {
             </div>
 
             {/* Modal Image Body with live rotation */}
-            <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-zinc-100/50 dark:bg-zinc-950/50 min-h-[350px]">
+            <div className="flex-1 min-h-0 overflow-auto p-3 sm:p-6 flex items-center justify-center bg-m3-surface">
               {isQuickLookLoading ? (
-                <div className="flex flex-col items-center gap-2">
-                  <div className="w-8 h-8 border-3 border-zinc-300 dark:border-zinc-700 border-t-zinc-900 dark:border-t-zinc-100 rounded-full animate-spin" />
-                  <span className="text-xs text-zinc-500">{t('ui.generating_previews')}</span>
+                <div role="status" aria-live="polite" className="flex flex-col items-center gap-2">
+                  <div className="w-8 h-8 border-3 border-m3-primary/30 border-t-m3-primary rounded-full animate-spin" />
+                  <span className="text-xs text-m3-on-surface-variant">{t('ui.generating_previews')}</span>
                 </div>
               ) : quickLookDataUrl ? (
                 <div 
-                  className="transition-transform duration-300 flex items-center justify-center"
+                  className="transition-transform duration-300 flex items-center justify-center max-h-[56dvh] sm:max-h-[65vh] max-w-full drop-shadow-md"
                   style={{ transform: `rotate(${currentQuickLookItem.addedRotation}deg)` }}
                 >
                   <img 
                     src={quickLookDataUrl} 
                     alt={`${t('ui.page')} ${quickLookIndex}`} 
-                    className="max-h-[65vh] object-contain rounded shadow-md border border-zinc-200 dark:border-zinc-800"
+                    className="max-h-[56dvh] sm:max-h-[65vh] max-w-full object-contain rounded-xl sm:rounded-2xl"
                   />
                 </div>
               ) : null}
             </div>
 
             {/* Modal Footer Controls */}
-            <div className="flex items-center justify-between px-6 py-3 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950">
+            <div className="flex items-center justify-between px-4 py-2.5 sm:px-6 sm:py-3.5 border-t border-m3-outline-variant/40 bg-m3-surface-container shrink-0">
               <button
                 type="button"
                 onClick={() => navigateQuickLook('prev')}
                 disabled={quickLookIndex <= 1}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 disabled:opacity-30 cursor-pointer flex items-center gap-1"
+                className="min-h-[38px] px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-30 cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
               >
                 <ChevronLeft size={14} />
-                <span>Prev</span>
+                <span>{t('ui.page_prev')}</span>
               </button>
-              <span className="text-[11px] text-zinc-400 font-mono">
+              <span className="text-[11px] text-m3-on-surface-variant font-mono">
                 {t('ui.close')} [Esc]
               </span>
               <button
                 type="button"
                 onClick={() => navigateQuickLook('next')}
                 disabled={quickLookIndex >= pages.length}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 disabled:opacity-30 cursor-pointer flex items-center gap-1"
+                className="min-h-[38px] px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold bg-m3-surface-high text-m3-on-surface hover:bg-m3-surface-highest disabled:opacity-30 cursor-pointer flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
               >
-                <span>Next</span>
+                <span>{t('ui.page_next')}</span>
                 <ChevronRight size={14} />
               </button>
             </div>

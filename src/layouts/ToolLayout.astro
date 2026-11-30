@@ -17,7 +17,7 @@ const lang = getLocaleFromPath(Astro.url.pathname);
 const t = useTranslations(lang);
 import { getCollection, render } from 'astro:content';
 const guides = await getCollection('guides');
-const guide = toolId 
+const guide = toolId
 	? guides.find((g: { id: string; data: { toolId: string } }) => g.data.toolId === toolId && g.id.startsWith(lang + '/'))
 		|| guides.find((g: { id: string; data: { toolId: string } }) => g.data.toolId === toolId && g.id.startsWith('en/'))
 		|| guides.find((g: { id: string; data: { toolId: string } }) => g.data.toolId === toolId)
@@ -42,63 +42,69 @@ const Content = rendered?.Content;
 			}
 		}
 	</script>
-	<div class="container mx-auto px-4 py-12">
-		<!-- Back to Home -->
-		<a 
-			href={getLocalizedPath('/', lang)} 
-			class="inline-flex items-center gap-2 text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors mb-4 uppercase tracking-wider rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 p-1 -ml-1"
-		>
-			<ArrowLeft size={16} />
-			{t('nav.home')}
-		</a>
 
-		<!-- Breadcrumbs -->
-		<nav class="flex mb-8 text-sm font-medium text-zinc-600 dark:text-zinc-400" aria-label="Breadcrumb">
-			<ol class="flex items-center space-x-2">
-				<li>
-					<a 
-						href={getLocalizedPath('/', lang)} 
-						class="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
-					>
-						{t('nav.home')}
-					</a>
-				</li>
-				<li aria-hidden="true"><span class="px-1 text-zinc-400 dark:text-zinc-600">/</span></li>
-				<li class="capitalize text-zinc-600 dark:text-zinc-400">{t(`cat.${category}`) || category}</li>
-				<li aria-hidden="true"><span class="px-1 text-zinc-400 dark:text-zinc-600">/</span></li>
-				<li class="text-zinc-900 dark:text-zinc-100 font-semibold truncate max-w-[200px] sm:max-w-none" aria-current="page">
+	<div class="max-w-5xl mx-auto px-4 sm:px-8 pt-5 sm:pt-8 pb-10">
+		<!-- Top M3 Navigation & Breadcrumb Strip -->
+		<div class="flex flex-wrap items-center gap-2.5 mb-6">
+			<a
+				href={getLocalizedPath('/', lang)}
+				class="inline-flex items-center gap-2 text-xs font-semibold text-m3-on-surface-variant hover:text-m3-on-surface bg-m3-surface-container hover:bg-m3-surface-high transition-colors duration-200 ease-m3 px-3.5 py-2 min-h-[36px] rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+			>
+				<ArrowLeft size={15} />
+				<span>{t('nav.home')}</span>
+			</a>
+
+			<nav class="text-xs font-medium text-m3-on-surface-variant" aria-label="Breadcrumb">
+				<ol class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[36px] rounded-full bg-m3-surface-low">
+					<li>
+						<a
+							href={getLocalizedPath('/', lang)}
+							class="hover:text-m3-on-surface transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+						>
+							{t('nav.home')}
+						</a>
+					</li>
+					<li aria-hidden="true" class="opacity-45">/</li>
+					<li class="capitalize">{t(`cat.${category}`) || category}</li>
+					<li aria-hidden="true" class="opacity-45">/</li>
+					<li class="text-m3-on-surface font-bold truncate max-w-[160px] sm:max-w-none" aria-current="page">
+						{t(`tool.${toolId}.title`) || title}
+					</li>
+				</ol>
+			</nav>
+		</div>
+
+		<!-- Tool Header -->
+		<div class="mb-7">
+			<div class="flex items-center justify-between sm:justify-start gap-3.5 mb-2.5">
+				<h1 class="text-2xl sm:text-4xl font-bold font-outfit text-m3-on-surface m-0 tracking-tight">
 					{t(`tool.${toolId}.title`) || title}
-				</li>
-			</ol>
-		</nav>
-
-		<div class="max-w-5xl mx-auto">
-			<!-- Header -->
-			<div class="mb-10 text-center md:text-left">
-				<div class="flex items-center justify-center md:justify-start gap-4 mb-4">
-					<h1 class="text-3xl sm:text-4xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 m-0">{t(`tool.${toolId}.title`) || title}</h1>
-					{toolId && <FavoriteButton client:only="react" toolId={toolId} />}
-				</div>
-				<p class="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 max-w-2xl">{t(`tool.${toolId}.desc`) || description}</p>
+				</h1>
+				{toolId && <FavoriteButton client:only="react" toolId={toolId} />}
 			</div>
+			<p class="text-sm sm:text-base text-m3-on-surface-variant max-w-2xl leading-relaxed">
+				{t(`tool.${toolId}.desc`) || description}
+			</p>
+		</div>
 
-			<!-- Tool Interface -->
-			<div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xs overflow-hidden mb-16">
-				<div id="tool-container" class="p-6 md:p-8">
-					<slot />
-				</div>
+		<!-- M3 Elevated Workspace Sheet -->
+		<div class="bg-m3-surface-lowest dark:bg-m3-surface-low rounded-[28px] overflow-hidden mb-12">
+			<div id="tool-container" class="p-5 sm:p-8">
+				<slot />
 			</div>
+		</div>
 
-			<!-- SEO Guide Area -->
-			<div class="prose prose-zinc dark:prose-invert max-w-none border-t border-zinc-200 dark:border-zinc-800 pt-16 pb-24">
-				<div class="flex items-center gap-2 mb-8 text-zinc-600 dark:text-zinc-400">
-					<Info size={20} />
-					<h2 class="text-xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 m-0">{t('ui.how_to')} {t(`tool.${toolId}.title`) || title}</h2>
-				</div>
-				<slot name="guide">
-					{Content ? <Content /> : <p>{t('ui.guide_coming_soon')} {title}.</p>}
-				</slot>
+		<!-- M3 Tonal Guide Card -->
+		<div class="prose dark:prose-invert max-w-none bg-m3-surface-low rounded-[28px] p-6 sm:p-10">
+			<div class="inline-flex items-center gap-2.5 mb-6 px-4 py-2 rounded-full bg-m3-secondary-container text-m3-on-secondary-container not-prose">
+				<Info size={17} />
+				<h2 class="text-sm sm:text-base font-bold font-outfit m-0">
+					{t('ui.how_to')} {t(`tool.${toolId}.title`) || title}
+				</h2>
 			</div>
+			<slot name="guide">
+				{Content ? <Content /> : <p>{t('ui.guide_coming_soon')} {title}.</p>}
+			</slot>
 		</div>
 	</div>
 </BaseLayout>

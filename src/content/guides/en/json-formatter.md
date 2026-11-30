@@ -1,24 +1,24 @@
 ---
 title: "JSON Formatter and Validator Guide"
-description: "Format, beautify, and validate JSON data instantly with syntax highlighting and error detection."
+description: "Format, minify, sort keys, and validate JSON data directly in your browser with line-accurate error feedback."
 category: "dev"
 toolId: "json-formatter"
 ---
-JSON is the backbone of modern web APIs. Lumea JSON Formatter helps developers clean up messy JSON data and spot syntax errors.
+Clean up compact API responses, sort nested object keys for diffs, and catch syntax mistakes right away inside your browser.
 
-### Features
+### What You Can Do
 
-- **Beautify**: Adds proper indentation and newlines for readability.
-- **Minify**: Removes all whitespace to reduce file size.
-- **Validation**: Shows exactly where your JSON structure is broken.
+- Format raw JSON using 2 spaces, 4 spaces, or tabs so deeply nested structures stay readable.
+- Minify formatted payloads into a single compact line before saving or sending requests.
+- Sort object keys alphabetically across every nested level while keeping array order intact.
+- Validate syntax on the fly with exact line and column error details alongside payload byte size.
 
 ### How to Use
 
-1. Paste your JSON data into the input area.
-2. Click "Beautify" to format with proper indentation.
-3. Click "Minify" to compress the JSON.
-4. Copy the result for use in your code.
+1. Paste JSON into the editor, or click **Sample** to load test data.
+2. Pick your preferred indentation width, then click **Format**, **Minify**, or **Sort Keys**.
+3. Copy the output or download it as a `.json` file once the status bar shows **Valid JSON**.
 
 ### Privacy
 
-Your JSON data is processed entirely in your browser. No data is ever sent to any server.
+All parsing, formatting, and validation run locally in browser memory. Nothing is sent over the network.

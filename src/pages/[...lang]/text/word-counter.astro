@@ -5,76 +5,27 @@ const { lang: langParam } = Astro.params;
 const lang = (langParam || 'en') as string;
 
 import ToolLayout from '../../../layouts/ToolLayout.astro';
-import { Copy, Trash2 } from 'lucide-react';
+import WordCounter from '../../../components/tools/WordCounter';
 import { useTranslations } from '../../../lib/i18n';
 const t = useTranslations(lang);
 ---
 
-<ToolLayout 
+<ToolLayout
 	title={t('tool.word-counter.title')}
 	description={t('tool.word-counter.desc')}
 	category="text"
 	toolId="word-counter"
 >
-	<div class="space-y-6">
-		<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-			<div class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 text-center">
-				<div class="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-widest mb-1">{t('ui.words')}</div>
-				<div id="word-count" class="text-3xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-50">0</div>
-			</div>
-			<div class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 text-center">
-				<div class="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-widest mb-1">{t('ui.chars')}</div>
-				<div id="char-count" class="text-3xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-50">0</div>
-			</div>
-			<div class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 text-center">
-				<div class="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-widest mb-1">{t('ui.sentences')}</div>
-				<div id="sentence-count" class="text-3xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-50">0</div>
-			</div>
-			<div class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 text-center">
-				<div class="text-xs font-bold text-zinc-600 dark:text-zinc-400 uppercase tracking-widest mb-1">{t('ui.reading_time')}</div>
-				<div id="reading-time" class="text-3xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-50">0m</div>
-			</div>
-		</div>
-
-		<div>
-			<label for="text-input" class="tool-label">{t('ui.your_text')}</label>
-			<textarea 
-				id="text-input" 
-				class="tool-input min-h-[300px] font-mono text-sm" 
-				placeholder={t('ui.placeholder_text')}
-			></textarea>
-		</div>
-
-		<div class="flex flex-wrap gap-4 pt-4 border-t border-zinc-100 dark:border-zinc-800">
-			<button 
-				type="button"
-				id="copy-btn" 
-				class="tool-button-primary flex items-center gap-2 cursor-pointer shadow-xs" 
-				data-copied={t('ui.copied')}
-				data-min-abbr={t('ui.minutes_abbr')}
-			>
-				<Copy size={18} />
-				<span>{t('ui.copy')}</span>
-			</button>
-			<button 
-				type="button" 
-				id="clear-btn" 
-				class="tool-button-secondary flex items-center gap-2 cursor-pointer"
-			>
-				<Trash2 size={18} />
-				<span>{t('ui.clear')}</span>
-			</button>
-		</div>
-	</div>
+	<WordCounter client:only="react" lang={lang} />
 
 	<div slot="guide">
 		<h3>{t('guide.word-counter.h1')}</h3>
 		<p>{t('guide.word-counter.p1')}</p>
-		
+
 		<ul>
-			<li><strong>{t('guide.word-counter.f1_t')}</strong> {t('guide.word-counter.f1_d')}</li>
-			<li><strong>{t('guide.word-counter.f2_t')}</strong> {t('guide.word-counter.f2_d')}</li>
-			<li><strong>{t('guide.word-counter.f3_t')}</strong> {t('guide.word-counter.f3_d')}</li>
+			<li><strong>{t('guide.word-counter.f1_t')}:</strong> {t('guide.word-counter.f1_d')}</li>
+			<li><strong>{t('guide.word-counter.f2_t')}:</strong> {t('guide.word-counter.f2_d')}</li>
+			<li><strong>{t('guide.word-counter.f3_t')}:</strong> {t('guide.word-counter.f3_d')}</li>
 		</ul>
 
 		<h3>{t('guide.word-counter.h2')}</h3>
@@ -85,55 +36,3 @@ const t = useTranslations(lang);
 		</ol>
 	</div>
 </ToolLayout>
-
-<script>
-	window.addEventListener('error', e => console.error('[Tool Error]', e.error || e.message));
-	const textInput = document.getElementById('text-input') as HTMLTextAreaElement;
-	const wordCountEl = document.getElementById('word-count');
-	const charCountEl = document.getElementById('char-count');
-	const sentenceCountEl = document.getElementById('sentence-count');
-	const readingTimeEl = document.getElementById('reading-time');
-	const copyBtn = document.getElementById('copy-btn');
-	const clearBtn = document.getElementById('clear-btn');
-
-	function updateCounts() {
-		const text = textInput.value.trim();
-		
-		// Words
-		const words = text ? text.split(/\s+/).length : 0;
-		if (wordCountEl) wordCountEl.textContent = words.toString();
-		
-		// Characters
-		const chars = textInput.value.length;
-		if (charCountEl) charCountEl.textContent = chars.toString();
-		
-		// Sentences
-		const sentences = text ? text.split(/[.!?]+/).filter(Boolean).length : 0;
-		if (sentenceCountEl) sentenceCountEl.textContent = sentences.toString();
-		
-		// Reading Time (Avg 225 wpm)
-		const minutes = Math.ceil(words / 225);
-		const minAbbr = document.getElementById('copy-btn')?.getAttribute('data-min-abbr') || 'm';
-		if (readingTimeEl) readingTimeEl.textContent = `${minutes}${minAbbr}`;
-	}
-
-	textInput?.addEventListener('input', updateCounts);
-
-	copyBtn?.addEventListener('click', () => {
-		textInput.select();
-		navigator.clipboard.writeText(textInput.value).then(() => {
-			const span = copyBtn.querySelector('span');
-			if (!span) return;
-			const original = span.textContent;
-			span.textContent = copyBtn.getAttribute('data-copied') || 'Copied!';
-			setTimeout(() => {
-				span.textContent = original;
-			}, 1500);
-		});
-	});
-
-	clearBtn?.addEventListener('click', () => {
-		textInput.value = '';
-		updateCounts();
-	});
-</script>

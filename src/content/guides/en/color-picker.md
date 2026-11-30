@@ -1,24 +1,18 @@
 ---
 title: "Online Color Picker Guide"
-description: "Pick, convert, and explore colors with an intuitive interface. Perfect for designers and developers."
+description: "Pick colors with an interactive Photoshop-style 2D spectrum, HSB/RGB/Lab/CMYK sliders, WCAG contrast, and swatches."
 category: "dev"
 toolId: "color-picker"
 ---
-Choosing the right colors is crucial for design. Lumea Color Picker helps you find and convert colors for your projects.
+Lumea Color Picker brings a studio-grade 2D spectrum field and multi-model color inspector (`HSB`, `RGB`, `CIE Lab`, `CMYK`, and `HEX`) directly into your browser with zero server uploads.
 
 ### How to Use
 
-1. **Pick a color**: Use the color picker input to select any color.
-2. **View values**: See the color represented in HEX, RGB, and other formats.
-3. **Copy**: Click any format to copy the value to your clipboard.
-4. **History**: Recently picked colors are saved for quick access.
-
-### Features
-
-- Multiple color format support (HEX, RGB, HSL)
-- Color history for quick reuse
-- Real-time preview of selected colors
+1. **Pick on the 2D field & spectrum strip**: Click or drag anywhere inside the 2D gradient field and vertical strip, or use keyboard arrow keys (`Shift` for 5% steps).
+2. **Switch projection axes**: Select the **`H`**, **`S`**, **`B`**, **`R`**, **`G`**, or **`B`** radio button to project different color planes onto the 2D field just like desktop design tools.
+3. **Edit any color model**: Type values into **HSB**, **RGB**, **Lab**, **CMYK**, or **`#` HEX**, enable **Only Web Colors** to snap to the 216 web-safe palette, or click **`current`** in the preview box to revert changes.
+4. **Save & verify accessibility**: Click **Add to Swatches** to store colors locally, inspect **WCAG Contrast Preview**, or click any format card to copy `HEX`, `rgb()`, `hsl()`, or `cmyk()`.
 
 ### Privacy
 
-Everything runs locally. No color data is ever sent to any server.
+All canvas projections, conversions across HSB/RGB/Lab/CMYK, WCAG checks, and swatches stay 100% in your browser.

@@ -2,16 +2,16 @@ import { withErrorBoundary } from '../ui/withErrorBoundary';
 import toast from 'react-hot-toast';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { Dropzone } from '../ui/Dropzone';
-import { 
-  Download, 
-  Trash2, 
-  FileText, 
-  RotateCw, 
-  ArrowLeft, 
-  ArrowRight, 
-  RefreshCw, 
-  ArrowUpDown, 
-  ShieldCheck, 
+import {
+  Download,
+  Trash2,
+  FileText,
+  RotateCw,
+  ArrowLeft,
+  ArrowRight,
+  RefreshCw,
+  ArrowUpDown,
+  ShieldCheck,
   Layers,
   Undo2,
   Redo2,
@@ -78,6 +78,27 @@ function createBlankPagePreview(width = 595.28, height = 841.89): string {
   return canvas.toDataURL('image/webp', 0.8);
 }
 
+function createPagePlaceholder(pageNum: number, width = 595.28, height = 841.89): string {
+  if (typeof document === 'undefined') return '';
+  const canvas = document.createElement('canvas');
+  canvas.width = 240;
+  canvas.height = Math.round(240 * (height / width)) || 340;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillStyle = '#64748b';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`Page ${pageNum}`, canvas.width / 2, canvas.height / 2);
+  }
+  return canvas.toDataURL('image/png');
+}
+
 interface PageCardProps {
   page: PageItem;
   index: number;
@@ -122,7 +143,7 @@ function PageCard({
   t,
 }: PageCardProps) {
   const isBlank = page.type === 'blank';
-  const pageLabel = isBlank 
+  const pageLabel = isBlank
     ? `${t('ui.blank_page_label')} (#${index + 1})`
     : `${t('ui.page_label')} ${index + 1}`;
 
@@ -134,29 +155,35 @@ function PageCard({
       onDragLeave={() => onDragLeave(index)}
       onDrop={(e) => onDrop(index, e)}
       onDragEnd={onDragEnd}
-      className={`group relative flex flex-col bg-white dark:bg-zinc-900 border rounded-xl p-2.5 transition-all duration-150 select-none ${
-        isSelected
-          ? 'ring-2 ring-emerald-600 dark:ring-emerald-400 border-transparent shadow-md'
+      className={`group relative flex flex-col bg-m3-surface-low rounded-[20px] p-2.5 border transition-all duration-150 select-none ${isSelected
+          ? 'ring-2 ring-m3-primary bg-m3-secondary-container/45 border-transparent shadow-sm'
           : isDragged
-          ? 'opacity-40 scale-95 border-dashed border-zinc-400 dark:border-zinc-600'
-          : isDragOver
-          ? 'ring-2 ring-zinc-900 dark:ring-zinc-100 border-transparent shadow-lg scale-[1.02]'
-          : 'border-zinc-200 dark:border-zinc-800 shadow-2xs hover:border-zinc-400 dark:hover:border-zinc-600'
-      }`}
+            ? 'opacity-40 scale-95 border-dashed border-m3-primary'
+            : isDragOver
+              ? 'ring-2 ring-m3-primary border-transparent shadow-md scale-[1.02]'
+              : 'border-transparent hover:bg-m3-surface-container'
+        }`}
     >
       {/* Top Overlay: Checkbox & Drag Pill */}
-      <div className="relative aspect-[3/4] rounded-lg overflow-hidden bg-zinc-50 dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 flex items-center justify-center">
+      <div className="relative aspect-[3/4] rounded-xl overflow-hidden bg-m3-surface-lowest dark:bg-m3-surface-high flex items-center justify-center">
         {/* Preview image */}
         <div
           className="w-full h-full flex items-center justify-center transition-transform duration-200"
           style={{ transform: `rotate(${page.rotation}deg)` }}
         >
-          <img
-            src={page.preview}
-            alt={pageLabel}
-            className="w-full h-full object-contain pointer-events-none"
-            loading="lazy"
-          />
+          {page.preview ? (
+            <img
+              src={page.preview}
+              alt={pageLabel}
+              className="w-full h-full object-contain pointer-events-none"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center text-m3-on-surface-variant p-4 text-center">
+              <FileText size={32} className="text-m3-primary/60 mb-2" />
+              <span className="text-xs font-semibold">{pageLabel}</span>
+            </div>
+          )}
         </div>
 
         {/* Selection Checkbox */}
@@ -166,35 +193,34 @@ function PageCard({
             e.stopPropagation();
             onToggleSelect(page.id);
           }}
-          className={`absolute top-2 left-2 w-6 h-6 rounded-md flex items-center justify-center transition-all cursor-pointer shadow-xs ${
-            isSelected
-              ? 'bg-emerald-600 text-white dark:bg-emerald-500'
-              : 'bg-white/90 dark:bg-zinc-900/90 text-zinc-600 dark:text-zinc-300 border border-zinc-300 dark:border-zinc-700 opacity-80 group-hover:opacity-100'
-          }`}
+          className={`absolute top-2 left-2 w-7 h-7 sm:w-6 sm:h-6 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-xs ${isSelected
+              ? 'bg-m3-primary text-m3-on-primary'
+              : 'bg-m3-surface-lowest/90 text-m3-on-surface-variant border border-m3-outline-variant opacity-85 group-hover:opacity-100'
+            }`}
           title={isSelected ? t('ui.deselect_all') : t('ui.select_all')}
           aria-label={`Select page ${index + 1}`}
         >
           {isSelected ? <CheckSquare size={14} /> : <Square size={14} />}
         </button>
 
-        {/* Quick Look zoom button on hover */}
+        {/* Quick Look zoom button (accessible on touch, hover on desktop) */}
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
             onQuickLook(page, index);
           }}
-          className="absolute top-2 right-2 w-6 h-6 rounded-md bg-black/60 hover:bg-black/80 backdrop-blur-xs text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-xs"
+          className="absolute top-2 right-2 w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-m3-inverse-surface/85 sm:bg-m3-inverse-surface text-m3-inverse-on-surface flex items-center justify-center opacity-85 sm:opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-xs"
           title={t('ui.quick_look')}
           aria-label={`${t('ui.quick_look')} ${pageLabel}`}
         >
-          <Maximize2 size={12} />
+          <Maximize2 size={13} />
         </button>
 
 
         {/* Rotation indicator if rotated */}
         {page.rotation > 0 && (
-          <div className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-amber-500/90 text-white text-[10px] font-bold rounded shadow-xs">
+          <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-m3-tertiary-container text-m3-on-tertiary-container text-[10px] font-bold rounded-full shadow-xs">
             {page.rotation}°
           </div>
         )}
@@ -203,10 +229,10 @@ function PageCard({
       {/* Page Info Bar */}
       <div className="mt-2 flex items-center justify-between text-xs px-0.5">
         <div className="flex flex-col min-w-0">
-          <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate text-[11px] sm:text-xs">
+          <span className="font-bold text-m3-on-surface truncate text-[11px] sm:text-xs">
             {pageLabel}
           </span>
-          <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400">
+          <span className="text-[10px] tabular-nums text-m3-on-surface-variant">
             {isBlank ? t('ui.blank_page_label') : `${t('ui.original_label')}: #${page.originalIndex + 1}`}
           </span>
         </div>
@@ -216,18 +242,18 @@ function PageCard({
           <button
             type="button"
             onClick={() => onOpenMoveTo(page, index)}
-            className="w-7 h-7 flex items-center justify-center rounded-md text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center rounded-full text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-high transition-colors cursor-pointer"
             title={t('ui.move_to_position')}
             aria-label={`${t('ui.move_to_position')} ${index + 1}`}
           >
-            <Move size={12} />
+            <Move size={13} />
           </button>
 
           {/* Delete button */}
           <button
             type="button"
             onClick={() => onDelete(page.id)}
-            className="w-7 h-7 flex items-center justify-center rounded-md text-rose-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+            className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center rounded-full text-m3-error hover:bg-m3-error-container hover:text-m3-on-error-container transition-colors cursor-pointer"
             aria-label={`${t('ui.remove_file')} ${pageLabel}`}
             title={t('ui.remove_file')}
           >
@@ -238,12 +264,12 @@ function PageCard({
 
       {/* Manual Accessible Controls Toolbar (Shown in standard/large density) */}
       {density !== 'compact' && (
-        <div className="mt-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/80 grid grid-cols-3 gap-1">
+        <div className="mt-2 pt-2 border-t border-m3-outline-variant/40 grid grid-cols-3 gap-1">
           <button
             type="button"
             onClick={() => onMove(index, index - 1)}
             disabled={index === 0}
-            className="min-h-[30px] flex items-center justify-center rounded-md bg-zinc-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+            className="min-h-[34px] sm:min-h-[30px] flex items-center justify-center rounded-full bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
             aria-label={`Move ${pageLabel} left`}
             title="Move left"
           >
@@ -253,7 +279,7 @@ function PageCard({
           <button
             type="button"
             onClick={() => onRotate(page.id)}
-            className="min-h-[30px] flex items-center justify-center rounded-md bg-zinc-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="min-h-[34px] sm:min-h-[30px] flex items-center justify-center rounded-full bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors cursor-pointer"
             aria-label={`Rotate ${pageLabel} 90 degrees clockwise`}
             title="Rotate 90°"
           >
@@ -264,7 +290,7 @@ function PageCard({
             type="button"
             onClick={() => onMove(index, index + 1)}
             disabled={index === total - 1}
-            className="min-h-[30px] flex items-center justify-center rounded-md bg-zinc-50 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+            className="min-h-[34px] sm:min-h-[30px] flex items-center justify-center rounded-full bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
             aria-label={`Move ${pageLabel} right`}
             title="Move right"
           >
@@ -383,47 +409,78 @@ function PdfOrganizer({ lang = 'en' }: Props) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [undo, redo]);
 
-  // Load pages from a PDF File
-  const parsePdfFile = async (
-    targetFile: File, 
-    sourceId: string, 
+  // Progressive PDF loader: pdf-lib for instant structure + PDF.js for async crisp thumbnails
+  const processPdfFile = async (
+    targetFile: File,
+    sourceId: string,
+    onPagesExtracted: (pages: PageItem[]) => void,
     onProgress?: (current: number, total: number) => void
-  ): Promise<PageItem[]> => {
-    const pdfjsLib = await loadPdfjs();
+  ) => {
     const arrayBuffer = await targetFile.arrayBuffer();
-    
-    // Store source document buffer
+
+    // Store source document buffer for later saving
     setSourceFiles((prev) => new Map(prev).set(sourceId, {
       id: sourceId,
       name: targetFile.name,
       arrayBuffer
     }));
 
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
-    const totalPages = pdf.numPages;
-    const loadedPages: PageItem[] = [];
+    // 1. Instant structure parsing via pdf-lib (100% reliable in-memory, never blocked by CORS/workers)
+    const { PDFDocument } = await import('pdf-lib');
+    const pdfDoc = await PDFDocument.load(arrayBuffer.slice(0));
+    const docPages = pdfDoc.getPages();
+    const totalPages = docPages.length;
 
-    for (let i = 1; i <= totalPages; i++) {
-      const page = await pdf.getPage(i);
-      const viewport = page.getViewport({ scale: 1 });
-      const preview = await renderPageToDataUrl(page, 0.75, { type: 'image/webp', quality: 0.6 });
-      loadedPages.push({
-        id: `p-${sourceId}-${i}-${Math.random().toString(36).substring(2, 8)}`,
+    const initialPages: PageItem[] = docPages.map((page, idx) => {
+      const origRot = page.getRotation().angle;
+      const { width, height } = page.getSize();
+      return {
+        id: `p-${sourceId}-${idx + 1}-${Math.random().toString(36).substring(2, 8)}`,
         type: 'pdf',
         sourceFileId: sourceId,
-        originalIndex: i - 1,
-        preview,
-        rotation: 0,
-        width: viewport.width,
-        height: viewport.height,
-      });
+        originalIndex: idx,
+        preview: createPagePlaceholder(idx + 1, width, height),
+        rotation: origRot,
+        width,
+        height,
+      };
+    });
 
-      if (onProgress && (i % 3 === 0 || i === totalPages)) {
-        onProgress(i, totalPages);
+    // Notify caller immediately so UI switches from Dropzone to Workspace instantly
+    onPagesExtracted(initialPages);
+
+    // 2. High-res previews rendered asynchronously via PDF.js
+    try {
+      const pdfjsLib = await loadPdfjs();
+      const pdf = await pdfjsLib.getDocument({
+        data: new Uint8Array(arrayBuffer.slice(0))
+      }).promise;
+
+      for (let i = 1; i <= totalPages; i++) {
+        try {
+          const page = await pdf.getPage(i);
+          const preview = await renderPageToDataUrl(page, 0.4, { type: 'image/jpeg', quality: 0.65 });
+          if (preview) {
+            setHistory((curr) => ({
+              ...curr,
+              present: curr.present.map((p) =>
+                p.sourceFileId === sourceId && p.originalIndex === i - 1
+                  ? { ...p, preview }
+                  : p
+              )
+            }));
+          }
+        } catch (pageErr) {
+          console.warn(`Could not render preview for page ${i}:`, pageErr);
+        }
+
+        if (onProgress) {
+          onProgress(i, totalPages);
+        }
       }
+    } catch (pdfjsErr) {
+      console.warn('PDF.js rendering unavailable, fallback previews active:', pdfjsErr);
     }
-
-    return loadedPages;
   };
 
   // Initial file handler from Dropzone
@@ -436,19 +493,25 @@ function PdfOrganizer({ lang = 'en' }: Props) {
 
     try {
       const sourceId = `src-main-${Date.now()}`;
-      const newPages = await parsePdfFile(initialFile, sourceId, (curr, total) => {
-        setStatus(`${t('ui.generating_previews')} (${curr}/${total})`);
-      });
-
-      setHistory({
-        past: [],
-        present: newPages,
-        future: []
-      });
-      setSelectedIds(new Set());
+      await processPdfFile(
+        initialFile,
+        sourceId,
+        (initialPages) => {
+          setHistory({
+            past: [],
+            present: initialPages,
+            future: []
+          });
+          setSelectedIds(new Set());
+          setIsProcessing(false);
+        },
+        (curr, total) => {
+          setStatus(`${t('ui.generating_previews')} (${curr}/${total})`);
+        }
+      );
     } catch (error) {
-      console.error(error);
-      toast(t('ui.error_pdf_load'));
+      console.error('Error loading initial PDF:', error);
+      toast.error(t('ui.error_pdf_load'));
     } finally {
       setIsProcessing(false);
       setStatus('');
@@ -466,12 +529,18 @@ function PdfOrganizer({ lang = 'en' }: Props) {
 
     try {
       const sourceId = `src-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-      const additionalPages = await parsePdfFile(targetFile, sourceId, (curr, total) => {
-        setStatus(`${t('ui.generating_previews')} (${curr}/${total})`);
-      });
-
-      setPagesWithHistory((prev) => [...prev, ...additionalPages]);
-      toast.success(`${additionalPages.length} pages added`);
+      await processPdfFile(
+        targetFile,
+        sourceId,
+        (additionalPages) => {
+          setPagesWithHistory((prev) => [...prev, ...additionalPages]);
+          toast.success(`${additionalPages.length} ${t('ui.pages')} added`);
+          setIsProcessing(false);
+        },
+        (curr, total) => {
+          setStatus(`${t('ui.generating_previews')} (${curr}/${total})`);
+        }
+      );
     } catch (err) {
       console.error(err);
       toast.error(t('ui.error_pdf_load'));
@@ -656,7 +725,7 @@ function PdfOrganizer({ lang = 'en' }: Props) {
       const outDoc = await PDFDocument.create();
 
       // Cache loaded source documents to prevent redundant loads
-      const loadedDocs = new Map<string, InstanceType<typeof PDFDocument>>();
+      const loadedDocs = new Map<string, Awaited<ReturnType<typeof PDFDocument.create>>>();
 
       for (const pageItem of pages) {
         if (pageItem.type === 'blank') {
@@ -707,15 +776,15 @@ function PdfOrganizer({ lang = 'en' }: Props) {
     setMoveToData(null);
   };
 
-  // Density classes map
+  // Density classes map with optimized responsive breakpoints for portrait & landscape
   const gridDensityClasses = {
-    compact: 'grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-2.5',
-    standard: 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5',
-    large: 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6'
+    compact: 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-2 sm:gap-2.5',
+    standard: 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-5',
+    large: 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6'
   };
 
   if (pages.length === 0 && !isProcessing) {
-    return <Dropzone onFilesSelected={handleInitialFiles} accept="application/pdf" lang={lang} />;
+    return <Dropzone onFilesSelected={handleInitialFiles} accept="application/pdf,.pdf" lang={lang} />;
   }
 
   const primaryFileName = sourceFiles.values().next().value?.name || 'document.pdf';
@@ -728,41 +797,46 @@ function PdfOrganizer({ lang = 'en' }: Props) {
         type="file"
         ref={fileInputRef}
         onChange={handleAddMorePdf}
-        accept="application/pdf"
+        accept="application/pdf,.pdf"
         className="hidden"
       />
 
       {/* Sticky Top Action Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white/95 dark:bg-zinc-900/95 p-4 sm:p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs sticky top-4 z-30 backdrop-blur-md transition-colors">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-m3-surface-container p-3 sm:p-5 rounded-[22px] sm:rounded-[28px] sticky top-2 sm:top-4 z-30 shadow-xs transition-colors">
         {/* Document Info */}
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-xl flex items-center justify-center shrink-0">
-            <FileText size={20} />
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 bg-m3-primary-container text-m3-on-primary-container rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0">
+            <FileText size={18} className="sm:w-5 sm:h-5" />
           </div>
           <div className="min-w-0">
-            <h3 className="font-bold text-zinc-900 dark:text-zinc-100 truncate max-w-[200px] sm:max-w-xs md:max-w-md text-sm sm:text-base">
+            <h3 className="font-bold text-m3-on-surface truncate max-w-[200px] sm:max-w-xs md:max-w-md text-xs sm:text-base">
               {primaryFileName}
               {sourceFiles.size > 1 && (
-                <span className="ml-2 text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                <span className="ml-1.5 sm:ml-2 text-xs font-normal text-m3-on-surface-variant">
                   (+{sourceFiles.size - 1} more)
                 </span>
               )}
             </h3>
-            <p className="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400 font-semibold uppercase tracking-wider">
-              {pages.length} {t('ui.pages')}
+            <p className="text-[11px] sm:text-xs tabular-nums text-m3-on-surface-variant font-semibold uppercase tracking-wider flex items-center gap-2">
+              <span>{pages.length} {t('ui.pages')}</span>
+              {status && (
+                <span className="text-[11px] font-medium text-m3-primary animate-pulse lowercase first-letter:uppercase">
+                  • {status}
+                </span>
+              )}
             </p>
           </div>
         </div>
 
         {/* Toolbar & Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {/* History Controls (Undo / Redo) */}
-          <div className="flex items-center gap-0.5 bg-zinc-100 dark:bg-zinc-800/90 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60">
+          <div className="flex items-center gap-0.5 bg-m3-surface-low p-1 rounded-full">
             <button
               type="button"
               onClick={undo}
               disabled={!canUndo || isProcessing}
-              className="p-1.5 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="p-1.5 text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-high rounded-full transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
               title={`${t('ui.undo')} (Ctrl+Z)`}
               aria-label={t('ui.undo')}
             >
@@ -772,7 +846,7 @@ function PdfOrganizer({ lang = 'en' }: Props) {
               type="button"
               onClick={redo}
               disabled={!canRedo || isProcessing}
-              className="p-1.5 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="p-1.5 text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-high rounded-full transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
               title={`${t('ui.redo')} (Ctrl+Y)`}
               aria-label={t('ui.redo')}
             >
@@ -781,35 +855,35 @@ function PdfOrganizer({ lang = 'en' }: Props) {
           </div>
 
           {/* Add Content Buttons (Insert PDF / Blank Page) */}
-          <div className="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/90 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60">
+          <div className="flex items-center gap-1 bg-m3-surface-low p-1 rounded-full">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isProcessing}
-              className="px-2.5 py-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-high rounded-full transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               title={t('ui.add_more_pdf')}
             >
-              <FilePlus size={14} />
+              <FilePlus size={14} className="text-m3-primary" />
               <span className="hidden sm:inline">{t('ui.add_more_pdf')}</span>
             </button>
             <button
               type="button"
               onClick={handleAddBlankPage}
               disabled={isProcessing}
-              className="px-2.5 py-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-high rounded-full transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               title={t('ui.add_blank_page')}
             >
-              <Plus size={14} />
+              <Plus size={14} className="text-m3-primary" />
               <span className="hidden sm:inline">{t('ui.add_blank_page')}</span>
             </button>
           </div>
 
           {/* Quick Transformations */}
-          <div className="flex items-center gap-0.5 bg-zinc-100 dark:bg-zinc-800/90 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60">
+          <div className="flex items-center gap-0.5 bg-m3-surface-low p-1 rounded-full">
             <button
               type="button"
               onClick={rotateAllPages}
-              className="p-1.5 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors cursor-pointer"
+              className="p-1.5 text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-high rounded-full transition-colors cursor-pointer"
               title="Rotate all pages 90°"
             >
               <RotateCw size={14} />
@@ -817,7 +891,7 @@ function PdfOrganizer({ lang = 'en' }: Props) {
             <button
               type="button"
               onClick={reversePageOrder}
-              className="p-1.5 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors cursor-pointer"
+              className="p-1.5 text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-high rounded-full transition-colors cursor-pointer"
               title="Reverse page order"
             >
               <ArrowUpDown size={14} />
@@ -825,23 +899,22 @@ function PdfOrganizer({ lang = 'en' }: Props) {
             <button
               type="button"
               onClick={resetOriginalOrder}
-              className="p-1.5 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white dark:hover:bg-zinc-700 rounded-md transition-colors cursor-pointer"
+              className="p-1.5 text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-high rounded-full transition-colors cursor-pointer"
               title="Reset to original order"
             >
               <RefreshCw size={14} />
             </button>
           </div>
 
-          {/* Grid Density Switcher */}
-          <div className="hidden md:flex items-center gap-0.5 bg-zinc-100 dark:bg-zinc-800/90 p-1 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60">
+          {/* Grid Density Switcher (Visible on landscape mobile & tablets) */}
+          <div className="hidden sm:flex items-center gap-0.5 bg-m3-surface-low p-1 rounded-full">
             <button
               type="button"
               onClick={() => setDensity('compact')}
-              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                density === 'compact'
-                  ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-2xs font-bold'
-                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-              }`}
+              className={`p-1.5 rounded-full transition-colors cursor-pointer ${density === 'compact'
+                  ? 'bg-m3-secondary-container text-m3-on-secondary-container font-bold'
+                  : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+                }`}
               title={t('ui.grid_compact')}
             >
               <Grid3X3 size={14} />
@@ -849,11 +922,10 @@ function PdfOrganizer({ lang = 'en' }: Props) {
             <button
               type="button"
               onClick={() => setDensity('standard')}
-              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                density === 'standard'
-                  ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-2xs font-bold'
-                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-              }`}
+              className={`p-1.5 rounded-full transition-colors cursor-pointer ${density === 'standard'
+                  ? 'bg-m3-secondary-container text-m3-on-secondary-container font-bold'
+                  : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+                }`}
               title={t('ui.grid_standard')}
             >
               <LayoutGrid size={14} />
@@ -861,11 +933,10 @@ function PdfOrganizer({ lang = 'en' }: Props) {
             <button
               type="button"
               onClick={() => setDensity('large')}
-              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                density === 'large'
-                  ? 'bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 shadow-2xs font-bold'
-                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-              }`}
+              className={`p-1.5 rounded-full transition-colors cursor-pointer ${density === 'large'
+                  ? 'bg-m3-secondary-container text-m3-on-secondary-container font-bold'
+                  : 'text-m3-on-surface-variant hover:text-m3-on-surface'
+                }`}
               title={t('ui.grid_large')}
             >
               <Columns2 size={14} />
@@ -877,7 +948,7 @@ function PdfOrganizer({ lang = 'en' }: Props) {
             type="button"
             onClick={handleResetWorkspace}
             disabled={isProcessing}
-            className="min-h-[38px] px-3.5 py-1.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg font-bold text-xs hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer disabled:opacity-50"
+            className="min-h-[36px] sm:min-h-[38px] px-3.5 sm:px-4 py-1.5 bg-m3-surface-low text-m3-on-surface border border-m3-outline-variant rounded-full font-semibold text-xs hover:bg-m3-surface-high transition-colors cursor-pointer disabled:opacity-50"
           >
             {t('ui.cancel')}
           </button>
@@ -887,10 +958,10 @@ function PdfOrganizer({ lang = 'en' }: Props) {
             type="button"
             onClick={savePdf}
             disabled={isProcessing || pages.length === 0}
-            className="min-h-[38px] px-4 sm:px-5 py-1.5 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-bold text-xs flex items-center justify-center gap-2 hover:bg-zinc-800 dark:hover:bg-white transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+            className="tool-button-primary text-xs min-h-[36px] sm:min-h-[38px] px-4 sm:px-5 py-1.5 flex items-center justify-center gap-2"
           >
             {isProcessing ? (
-              <div className="w-4 h-4 border-2 border-zinc-300 border-t-zinc-900 dark:border-zinc-600 dark:border-t-zinc-100 rounded-full animate-spin" />
+              <div className="w-4 h-4 border-2 border-m3-on-primary/30 border-t-m3-on-primary rounded-full animate-spin" />
             ) : (
               <Download size={14} />
             )}
@@ -901,46 +972,46 @@ function PdfOrganizer({ lang = 'en' }: Props) {
 
       {/* Multi-Select & Batch Operations Floating Bar */}
       {selectedIds.size > 0 && (
-        <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 p-3 sm:p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 transition-all animate-fadeIn">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-            <span className="px-2.5 py-1 rounded-md bg-emerald-600 text-white font-mono font-bold">
+        <div className="bg-m3-secondary-container text-m3-on-secondary-container p-3 sm:p-4 rounded-[20px] sm:rounded-[24px] flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 transition-all animate-fadeIn">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-semibold">
+            <span className="px-2.5 sm:px-3 py-1 rounded-full bg-m3-primary text-m3-on-primary tabular-nums font-bold text-[11px] sm:text-xs">
               {selectedIds.size} {t('ui.pages_selected')}
             </span>
 
             {/* Selection Presets */}
-            <div className="flex items-center gap-1 border-l border-emerald-300 dark:border-emerald-800 pl-2">
+            <div className="flex flex-wrap items-center gap-1 border-l border-m3-on-secondary-container/20 pl-2">
               <button
                 type="button"
                 onClick={selectAll}
-                className="px-2 py-1 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer"
+                className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[11px] sm:text-xs hover:bg-m3-surface-lowest/50 transition-colors cursor-pointer"
               >
                 {t('ui.select_all')}
               </button>
               <button
                 type="button"
                 onClick={selectOddPages}
-                className="px-2 py-1 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer"
+                className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[11px] sm:text-xs hover:bg-m3-surface-lowest/50 transition-colors cursor-pointer"
               >
                 {t('ui.select_odd')}
               </button>
               <button
                 type="button"
                 onClick={selectEvenPages}
-                className="px-2 py-1 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer"
+                className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[11px] sm:text-xs hover:bg-m3-surface-lowest/50 transition-colors cursor-pointer"
               >
                 {t('ui.select_even')}
               </button>
               <button
                 type="button"
                 onClick={invertSelection}
-                className="px-2 py-1 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer"
+                className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[11px] sm:text-xs hover:bg-m3-surface-lowest/50 transition-colors cursor-pointer"
               >
                 {t('ui.invert_selection')}
               </button>
               <button
                 type="button"
                 onClick={deselectAll}
-                className="px-2 py-1 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-zinc-600 dark:text-zinc-400 transition-colors cursor-pointer"
+                className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[11px] sm:text-xs hover:bg-m3-surface-lowest/50 opacity-85 transition-colors cursor-pointer"
               >
                 {t('ui.deselect_all')}
               </button>
@@ -952,7 +1023,7 @@ function PdfOrganizer({ lang = 'en' }: Props) {
             <button
               type="button"
               onClick={rotateSelected}
-              className="px-3 py-1.5 text-xs font-bold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-emerald-300 dark:border-emerald-800 rounded-lg hover:bg-emerald-100/50 dark:hover:bg-emerald-900/40 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-3 sm:px-3.5 py-1.5 text-xs font-bold bg-m3-surface-lowest/85 text-m3-on-surface rounded-full hover:bg-m3-surface-lowest transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCw size={13} />
               <span>{t('ui.rotate_selected')}</span>
@@ -960,7 +1031,7 @@ function PdfOrganizer({ lang = 'en' }: Props) {
             <button
               type="button"
               onClick={deleteSelected}
-              className="px-3 py-1.5 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              className="px-3 sm:px-3.5 py-1.5 text-xs font-bold bg-m3-error text-m3-on-error hover:opacity-92 rounded-full transition-opacity flex items-center gap-1.5 cursor-pointer"
             >
               <Trash2 size={13} />
               <span>{t('ui.delete_selected')}</span>
@@ -972,8 +1043,8 @@ function PdfOrganizer({ lang = 'en' }: Props) {
       {/* Loading state indicator during preview generation */}
       {isProcessing && pages.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 space-y-4">
-          <div className="w-12 h-12 border-3 border-zinc-200 dark:border-zinc-800 border-t-zinc-900 dark:border-t-zinc-100 rounded-full animate-spin" />
-          <p className="text-zinc-600 dark:text-zinc-400 font-semibold text-sm animate-pulse">
+          <div className="w-12 h-12 border-3 border-m3-primary/30 border-t-m3-primary rounded-full animate-spin" />
+          <p className="text-m3-on-surface-variant font-semibold text-sm animate-pulse">
             {status}
           </p>
         </div>
@@ -997,8 +1068,8 @@ function PdfOrganizer({ lang = 'en' }: Props) {
                 onDragStart={handleDragStart}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
                 onDragEnd={handleDragEnd}
+                onDrop={handleDrop}
                 isDragged={draggedIndex === index}
                 isDragOver={dragOverIndex === index}
                 density={density}
@@ -1008,30 +1079,30 @@ function PdfOrganizer({ lang = 'en' }: Props) {
           </div>
 
           {/* Privacy & Feature Notes Footer */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-zinc-200 dark:border-zinc-800">
-            <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 flex gap-4 items-start">
-              <div className="w-10 h-10 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg flex items-center justify-center shrink-0">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-6 border-t border-m3-outline-variant/40">
+            <div className="bg-m3-surface-container rounded-[24px] p-5 flex gap-4 items-start">
+              <div className="w-10 h-10 bg-m3-primary-container text-m3-on-primary-container rounded-2xl flex items-center justify-center shrink-0">
                 <Layers size={20} />
               </div>
               <div className="space-y-1">
-                <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">
+                <h4 className="font-bold text-m3-on-surface text-sm">
                   {t('ui.2d_reorder_title')}
                 </h4>
-                <p className="text-zinc-600 dark:text-zinc-400 text-xs leading-relaxed">
+                <p className="text-m3-on-surface-variant text-xs leading-relaxed">
                   {t('ui.2d_reorder_desc')}
                 </p>
               </div>
             </div>
 
-            <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 flex gap-4 items-start">
-              <div className="w-10 h-10 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg flex items-center justify-center shrink-0 border border-zinc-200 dark:border-zinc-700">
+            <div className="bg-m3-surface-container rounded-[24px] p-5 flex gap-4 items-start">
+              <div className="w-10 h-10 bg-m3-tertiary-container text-m3-on-tertiary-container rounded-2xl flex items-center justify-center shrink-0">
                 <ShieldCheck size={20} />
               </div>
               <div className="space-y-1">
-                <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">
+                <h4 className="font-bold text-m3-on-surface text-sm">
                   {t('ui.absolute_privacy_title')}
                 </h4>
-                <p className="text-zinc-600 dark:text-zinc-400 text-xs leading-relaxed">
+                <p className="text-m3-on-surface-variant text-xs leading-relaxed">
                   {t('ui.absolute_privacy_desc')}
                 </p>
               </div>
@@ -1042,37 +1113,37 @@ function PdfOrganizer({ lang = 'en' }: Props) {
 
       {/* Fitur C: Quick Look / High-Res Zoom Modal */}
       {quickLookIndex !== null && currentQuickLookPage && (
-        <div 
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
+        <div
+          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-2 sm:p-4 animate-fadeIn"
           onClick={() => setQuickLookIndex(null)}
         >
-          <div 
-            className="relative bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+          <div
+            className="relative bg-m3-surface-high rounded-[22px] sm:rounded-[28px] max-w-2xl w-full max-h-[96dvh] sm:max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+            <div className="px-4 py-2.5 sm:px-6 sm:py-4 border-b border-m3-outline-variant/40 flex items-center justify-between shrink-0">
               <div>
-                <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">
+                <h4 className="font-bold text-m3-on-surface text-sm">
                   {currentQuickLookPage.type === 'blank'
                     ? t('ui.blank_page_label')
                     : `${t('ui.page_label')} ${quickLookIndex + 1} / ${pages.length}`}
                 </h4>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
-                  {currentQuickLookPage.type === 'blank' 
+                <p className="text-xs text-m3-on-surface-variant tabular-nums">
+                  {currentQuickLookPage.type === 'blank'
                     ? 'ISO A4 (595 x 842 pt)'
                     : `${t('ui.original_label')}: #${currentQuickLookPage.originalIndex + 1}`}
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={() => rotatePage(currentQuickLookPage.id)}
-                  className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+                  className="p-1.5 sm:p-2 rounded-full bg-m3-surface-container text-m3-on-surface hover:bg-m3-surface-highest transition-colors cursor-pointer"
                   title="Rotate 90°"
                 >
-                  <RotateCw size={16} />
+                  <RotateCw size={15} />
                 </button>
                 <button
                   type="button"
@@ -1084,49 +1155,49 @@ function PdfOrganizer({ lang = 'en' }: Props) {
                       setQuickLookIndex(pages.length - 2);
                     }
                   }}
-                  className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-500 hover:text-rose-600 transition-colors cursor-pointer"
+                  className="p-1.5 sm:p-2 rounded-full bg-m3-error-container text-m3-on-error-container hover:brightness-96 transition-all cursor-pointer"
                   title={t('ui.remove_file')}
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={15} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setQuickLookIndex(null)}
-                  className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+                  className="p-1.5 sm:p-2 rounded-full bg-m3-surface-container text-m3-on-surface-variant hover:text-m3-on-surface transition-colors cursor-pointer"
                   title={t('ui.close')}
                 >
-                  <X size={16} />
+                  <X size={15} />
                 </button>
               </div>
             </div>
 
-            {/* Modal Body / Large Preview */}
-            <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-zinc-100 dark:bg-zinc-950/60 min-h-[380px]">
-              <div 
-                className="max-h-[60vh] max-w-full flex items-center justify-center transition-transform duration-200 drop-shadow-md"
+            {/* Modal Body / Large Preview (min-h-0 and flex-1 so it cleanly fits short landscape screens) */}
+            <div className="flex-1 min-h-0 overflow-auto p-3 sm:p-6 flex items-center justify-center bg-m3-surface">
+              <div
+                className="max-h-[58dvh] sm:max-h-[58vh] max-w-full flex items-center justify-center transition-transform duration-200 drop-shadow-md"
                 style={{ transform: `rotate(${currentQuickLookPage.rotation}deg)` }}
               >
                 <img
                   src={currentQuickLookPage.preview}
                   alt={`Preview page ${quickLookIndex + 1}`}
-                  className="max-h-[58vh] max-w-full object-contain rounded-lg"
+                  className="max-h-[56dvh] sm:max-h-[58vh] max-w-full object-contain rounded-xl sm:rounded-2xl"
                 />
               </div>
             </div>
 
             {/* Modal Footer / Navigation Controls */}
-            <div className="px-5 py-3 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold">
+            <div className="px-4 py-2 sm:px-6 sm:py-3.5 border-t border-m3-outline-variant/40 bg-m3-surface-container flex items-center justify-between text-xs font-semibold shrink-0">
               <button
                 type="button"
                 onClick={() => setQuickLookIndex((prev) => (prev !== null && prev > 0 ? prev - 1 : prev))}
                 disabled={quickLookIndex === 0}
-                className="px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors flex items-center gap-1 cursor-pointer"
+                className="px-3 sm:px-4 py-1.5 rounded-full bg-m3-surface-high text-m3-on-surface disabled:opacity-30 disabled:cursor-not-allowed hover:bg-m3-surface-highest transition-colors flex items-center gap-1 cursor-pointer"
               >
                 <ChevronLeft size={16} />
-                <span>Prev (←)</span>
+                <span>Prev</span>
               </button>
 
-              <span className="font-mono text-zinc-500 dark:text-zinc-400">
+              <span className="tabular-nums text-m3-on-surface-variant text-[11px] sm:text-xs">
                 {quickLookIndex + 1} of {pages.length}
               </span>
 
@@ -1134,9 +1205,9 @@ function PdfOrganizer({ lang = 'en' }: Props) {
                 type="button"
                 onClick={() => setQuickLookIndex((prev) => (prev !== null && prev < pages.length - 1 ? prev + 1 : prev))}
                 disabled={quickLookIndex === pages.length - 1}
-                className="px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors flex items-center gap-1 cursor-pointer"
+                className="px-3 sm:px-4 py-1.5 rounded-full bg-m3-surface-high text-m3-on-surface disabled:opacity-30 disabled:cursor-not-allowed hover:bg-m3-surface-highest transition-colors flex items-center gap-1 cursor-pointer"
               >
-                <span>Next (→)</span>
+                <span>Next</span>
                 <ChevronRight size={16} />
               </button>
             </div>
@@ -1146,29 +1217,29 @@ function PdfOrganizer({ lang = 'en' }: Props) {
 
       {/* Fitur E: Move to Position Popover Modal */}
       {moveToData && (
-        <div 
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn"
+        <div
+          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 sm:p-4 animate-fadeIn"
           onClick={() => setMoveToData(null)}
         >
-          <div 
-            className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 max-w-sm w-full shadow-xl space-y-4"
+          <div
+            className="bg-m3-surface-high rounded-[22px] sm:rounded-[28px] p-5 sm:p-6 max-w-xs sm:max-w-sm w-full shadow-xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">
+              <h4 className="font-bold text-m3-on-surface text-sm">
                 {t('ui.move_page')}
               </h4>
               <button
                 type="button"
                 onClick={() => setMoveToData(null)}
-                className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer"
+                className="text-m3-on-surface-variant hover:text-m3-on-surface cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              {t('ui.jump_to')} <strong>#{moveToData.index + 1}</strong>:
+            <p className="text-xs text-m3-on-surface-variant">
+              {t('ui.jump_to')} <strong className="text-m3-on-surface">#{moveToData.index + 1}</strong>:
             </p>
 
             <form onSubmit={handleExecuteMoveTo} className="space-y-4">
@@ -1180,10 +1251,10 @@ function PdfOrganizer({ lang = 'en' }: Props) {
                   value={targetPositionInput}
                   onChange={(e) => setTargetPositionInput(e.target.value)}
                   autoFocus
-                  className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 font-mono"
+                  className="tool-input rounded-full tabular-nums text-sm py-2.5"
                   placeholder={`1 - ${pages.length}`}
                 />
-                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 block">
+                <span className="text-[11px] text-m3-on-surface-variant mt-1.5 block">
                   Valid range: 1 s.d. {pages.length}
                 </span>
               </div>
@@ -1192,13 +1263,13 @@ function PdfOrganizer({ lang = 'en' }: Props) {
                 <button
                   type="button"
                   onClick={() => setMoveToData(null)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer"
+                  className="tool-button-secondary text-xs py-2 px-4"
                 >
                   {t('ui.cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg text-xs font-bold bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-white cursor-pointer shadow-xs"
+                  className="tool-button-primary text-xs py-2 px-5"
                 >
                   {t('ui.move_to_position')}
                 </button>

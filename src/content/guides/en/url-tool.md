@@ -1,23 +1,23 @@
 ---
 title: "URL Encoder Decoder Guide"
-description: "Encode or decode URLs safely for use in web applications and API requests."
+description: "Encode and decode URLs or query parameters locally using standard percent-encoding."
 category: "dev"
 toolId: "url-tool"
 ---
-URL encoding, also known as percent-encoding, converts special characters in URLs to a format that can be safely transmitted over the internet.
+Percent-encoding converts spaces, symbols, and non-ASCII text into ASCII tokens so links and query values travel reliably across browsers and APIs.
+
+### Component vs Full URL Mode
+
+- **Component (`encodeURIComponent`)** encodes reserved URL separators (`/`, `?`, `&`, `=`, `:`) and is the right choice when preparing individual query values or redirect targets.
+- **Full URL (`encodeURI`)** preserves protocol, domain, and path delimiters while encoding spaces and Unicode characters across a complete link.
+- Enable **Treat + as space** when decoding `application/x-www-form-urlencoded` query strings where spaces were written as `+`.
 
 ### How to Use
 
-1. **To encode**: Type or paste a URL with special characters (spaces, symbols, etc.) and the encoded version appears.
-2. **To decode**: Paste an encoded URL to see the human-readable version.
-3. **Copy**: Grab the result for use in your applications.
-
-### Common Use Cases
-
-- Preparing query parameters for API calls
-- Handling complex redirect URLs
-- Encoding non-ASCII characters for web use
+1. Choose **Component** or **Full URL**, or click **Sample** to load a query string example.
+2. Type or paste plain text on the left to generate percent-encoded output on the right, or paste encoded links on the right to decode immediately.
+3. Click **Copy Decoded** or **Copy Encoded** once the output updates.
 
 ### Privacy
 
-All URL encoding and decoding is performed locally in your browser. Your data never leaves your device.
+All URL parsing, encoding, and decoding run purely inside your browser memory. Nothing leaves your device.

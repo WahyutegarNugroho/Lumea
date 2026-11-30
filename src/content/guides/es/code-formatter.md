@@ -1,18 +1,23 @@
 ---
-title: "Formateador y Embellecedor de Código en Línea"
-description: "Formatee código HTML, CSS y JavaScript al instante usando el motor Prettier."
+title: "Formateador de Código Fuente Online"
+description: "Formatea código JavaScript, JSON, HTML y CSS/SCSS directamente en tu navegador con Prettier."
 category: "dev"
 toolId: "code-formatter"
 ---
-El código limpio y bien formateado es más fácil de leer, depurar y mantener. Lumea Code Formatter utiliza Prettier para embellecer su código fuente al instante.
+Convierte archivos compactos o minificados en código legible con formato consistente directamente en tu navegador mediante Prettier.
+
+### Lenguajes Compatibles
+
+- Código JavaScript y estructuras JSON (detectadas automáticamente cuando el texto es JSON válido).
+- Plantillas y atributos HTML.
+- Hojas de estilo CSS y SCSS.
 
 ### Cómo Usarlo
 
-1. **Pegue su código**: Pegue código fuente sin formato o minimizado en el editor.
-2. **Elija el lenguaje**: Seleccione JavaScript, HTML o CSS para aplicar las reglas de formato correctas.
-3. **Embellecer**: Haga clic en "Embellecer Código" para transformar su código en un formato limpio y legible.
-4. **Copiar**: Use el botón de copiar para obtener el resultado formateado.
+1. Elige el lenguaje (`JavaScript / JSON`, `HTML` o `CSS / SCSS`) y el tamaño de sangría (`2 Espacios` o `4 Espacios`).
+2. Pega tu código en el editor o pulsa **Ejemplo** para cargar una muestra.
+3. Haz clic en **Formatear Código** para ordenarlo localmente y luego cópialo o descárgalo.
 
 ### Privacidad
 
-Su código nunca sale de su computadora. Prettier se ejecuta directamente en su navegador para formatear su código fuente localmente.
+Todo el análisis y formateo ocurren en la memoria de tu navegador. Tu código nunca sale de tu dispositivo.

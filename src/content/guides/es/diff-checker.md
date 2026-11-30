@@ -1,24 +1,25 @@
 ---
-title: "Guía de Comparador de Texto Diff en Línea"
-description: "Compare dos versiones de texto para ver exactamente qué ha cambiado, con una vista limpia lado a lado."
+title: "Guía de Verificador de Diferencias en Línea"
+description: "Compara dos versiones de texto lado a lado o en vista unificada con números de línea y resaltado de palabras."
 category: "dev"
 toolId: "diff-checker"
 ---
-Comparar cambios en el texto es esencial para revisiones de código, edición de documentos y seguimiento de versiones. Lumea Diff Checker utiliza un algoritmo LCS eficiente.
+Comparar cambios en texto es clave para revisiones de código, configuraciones y documentos. Lumea Diff Checker analiza diferencias de líneas y palabras localmente mediante algoritmo LCS.
 
 ### Cómo Usarlo
 
-1. **Pegue el original**: Ingrese el texto original en el panel izquierdo.
-2. **Pegue el modificado**: Ingrese el texto modificado en el panel derecho.
-3. **Comparar**: Haga clic en "Comparar Ahora" para ver las diferencias resaltadas.
-4. **Revisar**: Las adiciones, eliminaciones y cambios están claramente marcados.
+1. **Ingresa los textos**: Pega el texto original a la izquierda y el texto modificado a la derecha (o pulsa **Ejemplo** para cargar una muestra).
+2. **Elige opciones**: Alterna entre **Lado a Lado** y **Unificado**, o activa **Ignorar Espacios** e **Ignorar Mayús./Minús.** si lo necesitas.
+3. **Comparar**: Haz clic en **Comparar Ahora** para revisar números de línea, totales de cambios y resaltado por palabra.
+4. **Copiar o editar**: Copia el resultado con **Copiar Diff**, o pulsa **Editar Entrada** para ajustar cualquiera de los textos.
 
 ### Características
 
-- Motor sin dependencias que utiliza algoritmo LCS
-- Vista de comparación lado a lado
-- Resultados instantáneos sin viajes de ida y vuelta al servidor
+- Vistas **Lado a Lado** y **Unificado** con números de línea sincronizados
+- Resaltado de cambios a nivel de palabra y resumen (`+añadidas`, `-eliminadas`, `sin cambios`)
+- Filtros en vivo para normalizar espacios o ignorar mayúsculas y minúsculas
+- Controles rápidos **Ejemplo** e **Intercambiar**
 
 ### Privacidad
 
-La comparación se ejecuta completamente en su navegador. Su texto nunca se envía a ningún servidor.
+Ambos textos permanecen en tu dispositivo. Toda la comparación se ejecuta 100% en tu navegador sin enviar datos a ningún servidor.

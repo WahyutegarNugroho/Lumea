@@ -1,0 +1,20 @@
+---
+import { getI18nPaths } from '../../../lib/routing';
+export const getStaticPaths = getI18nPaths;
+const { lang: langParam } = Astro.params;
+const lang = (langParam || 'en') as string;
+
+import ToolLayout from '../../../layouts/ToolLayout.astro';
+import AesCryptoTool from '../../../components/tools/AesCryptoTool';
+import { useTranslations } from '../../../lib/i18n';
+const t = useTranslations(lang);
+---
+
+<ToolLayout
+	title={t('tool.aes-crypto.title')}
+	description={t('tool.aes-crypto.desc')}
+	category="dev"
+	toolId="aes-crypto"
+>
+	<AesCryptoTool client:only="react" lang={lang} />
+</ToolLayout>

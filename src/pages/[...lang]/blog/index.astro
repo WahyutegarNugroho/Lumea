@@ -6,137 +6,308 @@ const lang = (langParam || 'en') as string;
 
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import { BookOpen, ArrowRight, ShieldCheck } from 'lucide-react';
+import { ALL_TOOLS } from '../../../lib/tools';
+import { BookOpen, ShieldCheck, Search, X } from 'lucide-react';
 import { useTranslations, getLocalizedPath } from '../../../lib/i18n';
 
 const t = useTranslations(lang);
 const allGuides = await getCollection('guides');
-const guides = allGuides.filter(g => g.id.startsWith(lang + '/'));
 
-import type { TranslationKey } from '../../../lib/i18n';
-function guideTitle(toolId: string, fallback: string): string {
-	return t(`guide.${toolId}.h1` as TranslationKey) || fallback;
-}
-function guideDesc(toolId: string, fallback: string): string {
-	return t(`guide.${toolId}.p1` as TranslationKey) || fallback;
-}
+const toolOrder = new Map(ALL_TOOLS.map((tool, index) => [tool.id, index]));
+const guides = allGuides
+	.filter((g) => g.id.startsWith(lang + '/'))
+	.sort((a, b) => {
+		const orderA = toolOrder.get(a.data.toolId) ?? Number.MAX_SAFE_INTEGER;
+		const orderB = toolOrder.get(b.data.toolId) ?? Number.MAX_SAFE_INTEGER;
+		if (orderA !== orderB) return orderA - orderB;
+		return a.data.title.localeCompare(b.data.title);
+	});
+
+const totalGuides = guides.length;
+const categoryCounts = guides.reduce<Record<string, number>>((acc, guide) => {
+	const cat = guide.data.category;
+	acc[cat] = (acc[cat] || 0) + 1;
+	return acc;
+}, {});
+
+const blogCopy = {
+	id: {
+		badgeCount: `${totalGuides} Panduan`,
+		allLabel: `Semua (${totalGuides})`,
+		searchPlaceholder: `Cari panduan dari ${totalGuides} artikel...`,
+		emptySearch: 'Tidak ada panduan yang cocok dengan pencarian Anda.',
+		resetFilter: 'Reset Filter',
+	},
+	es: {
+		badgeCount: `${totalGuides} Guías`,
+		allLabel: `Todas (${totalGuides})`,
+		searchPlaceholder: `Buscar entre ${totalGuides} guías...`,
+		emptySearch: 'No se encontraron guías con ese término.',
+		resetFilter: 'Restablecer Filtro',
+	},
+}[lang] || {
+	badgeCount: `${totalGuides} Guides`,
+	allLabel: `All (${totalGuides})`,
+	searchPlaceholder: `Search all ${totalGuides} guides...`,
+	emptySearch: 'No guides match your filter.',
+	resetFilter: 'Reset Filter',
+};
+
+const categories = ['pdf', 'image', 'text', 'dev'] as const;
 ---
 
-<BaseLayout 
-	title={`${t('blog.title')} - Lumea`} 
+<BaseLayout
+	title={`${t('blog.title')} - Lumea`}
 	description={t('blog.subtitle')}
 >
-	<div class="container mx-auto px-4 py-24">
-		<div class="max-w-4xl mx-auto text-center mb-20">
-			<h1 class="text-5xl md:text-7xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 mb-6">
-				Lumea <span class="text-zinc-400">{t('nav.blog')}</span>
-			</h1>
-			<p class="text-xl text-zinc-500 dark:text-zinc-400 leading-relaxed">
+	<div class="max-w-6xl mx-auto px-4 sm:px-8 pt-6 sm:pt-10 pb-14 space-y-10">
+		<!-- M3 Primary Tonal Header Banner -->
+		<div class="rounded-[28px] bg-m3-primary-container text-m3-on-primary-container p-7 sm:p-10">
+			<div class="flex flex-wrap items-center justify-between gap-4 mb-3">
+				<h1 class="text-3xl sm:text-5xl font-bold font-outfit tracking-tight">
+					Lumea <span class="px-3.5 py-1 rounded-2xl bg-m3-surface-lowest/75 text-m3-on-surface inline-block">{t('nav.blog')}</span>
+				</h1>
+				<span class="inline-flex items-center px-4 py-1.5 rounded-full bg-m3-surface-lowest/80 text-m3-on-surface text-xs sm:text-sm font-bold tabular-nums">
+					{blogCopy.badgeCount}
+				</span>
+			</div>
+			<p class="text-base sm:text-lg opacity-90 max-w-2xl leading-relaxed">
 				{t('blog.subtitle')}
 			</p>
 		</div>
 
-		<div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-6xl mx-auto">
-			{guides.map((guide) => (
-				<a href={getLocalizedPath(`/blog/${guide.data.toolId}`, lang)} class="group bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 transition-all hover:shadow-lg dark:hover:shadow-zinc-950/50 hover:-translate-y-1">
-					<div class="inline-flex items-center gap-2 px-3 py-1 bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 rounded-full text-[10px] font-bold uppercase tracking-widest mb-6 group-hover:bg-zinc-900 group-hover:text-white transition-colors">
-						{t('cat.' + guide.data.category)}
-					</div>
-					
-					<h2 class="text-2xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 mb-4 group-hover:text-zinc-900 dark:text-zinc-50 leading-tight">
-						{guideTitle(guide.data.toolId as string, guide.data.title)}
-					</h2>
-					
-					<p class="text-zinc-500 dark:text-zinc-400 mb-8 line-clamp-2">
-						{guideDesc(guide.data.toolId as string, guide.data.description)}
-					</p>
-					
-					<div class="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-zinc-400 group-hover:text-zinc-900 dark:text-zinc-50 transition-colors">
-						{t('blog.read_guide')}
-						<ArrowRight size={16} className="transition-transform group-hover:translate-x-2" />
-					</div>
-				</a>
-			))}
+		<!-- Filter & Search Controls -->
+		<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+			<div class="flex flex-wrap items-center gap-2" role="group" aria-label={t('nav.blog')}>
+				<button
+					type="button"
+					data-blog-filter="all"
+					aria-pressed="true"
+					class="blog-filter-btn min-h-[44px] inline-flex items-center px-4 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer bg-m3-secondary-container text-m3-on-secondary-container border border-m3-primary/35 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+				>
+					{blogCopy.allLabel}
+				</button>
+				{categories.map((cat) => (
+					<button
+						type="button"
+						data-blog-filter={cat}
+						aria-pressed="false"
+						class="blog-filter-btn min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer bg-m3-surface-low text-m3-on-surface-variant border border-m3-outline-variant/45 hover:text-m3-on-surface tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+					>
+						<span>{t(`cat.${cat}`)}</span>
+						<span class="opacity-75">({categoryCounts[cat] || 0})</span>
+					</button>
+				))}
+			</div>
+
+			<div class="relative w-full lg:w-80">
+				<Search
+					size={18}
+					className="absolute left-4 top-1/2 -translate-y-1/2 text-m3-on-surface-variant pointer-events-none"
+				/>
+				<input
+					type="text"
+					id="blog-search-input"
+					aria-label={blogCopy.searchPlaceholder}
+					placeholder={blogCopy.searchPlaceholder}
+					class="w-full min-h-[44px] pl-11 pr-11 rounded-full bg-m3-surface-low border border-m3-outline-variant/45 text-sm text-m3-on-surface placeholder:text-m3-on-surface-variant focus:outline-none focus:border-m3-primary focus:ring-2 focus:ring-m3-primary/25"
+					autocomplete="off"
+				/>
+				<button
+					type="button"
+					id="blog-search-clear"
+					aria-label={t('ui.clear')}
+					class="hidden absolute right-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] items-center justify-center rounded-full text-m3-on-surface-variant hover:text-m3-on-surface cursor-pointer"
+				>
+					<X size={16} />
+				</button>
+			</div>
+		</div>
+
+		<!-- Guides M3 Tonal Card Grid -->
+		<div id="blog-guides-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+			{guides.map((guide) => {
+				const slug = guide.id.slice(lang.length + 1);
+				return (
+					<a
+						href={getLocalizedPath(`/blog/${slug}`, lang)}
+						data-guide-category={guide.data.category}
+						data-guide-search={`${guide.data.title} ${guide.data.description} ${guide.data.toolId}`.toLowerCase()}
+						class="blog-guide-card group bg-m3-surface-low hover:bg-m3-surface-container rounded-[24px] p-6 sm:p-7 flex flex-col justify-between transition-colors duration-200 ease-m3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
+					>
+						<div>
+							<div class="inline-flex items-center px-3 py-1 bg-m3-secondary-container text-m3-on-secondary-container rounded-full text-[11px] font-bold uppercase tracking-wider mb-4">
+								{t('cat.' + guide.data.category)}
+							</div>
+
+							<h2 class="text-xl sm:text-2xl font-bold font-outfit text-m3-on-surface group-hover:text-m3-primary transition-colors mb-2.5 leading-snug">
+								{guide.data.title}
+							</h2>
+
+							<p class="text-m3-on-surface-variant mb-6 line-clamp-2 text-sm leading-relaxed">
+								{guide.data.description}
+							</p>
+						</div>
+
+						<div>
+							<span class="inline-flex items-center min-h-[44px] px-5 rounded-full bg-m3-surface-container group-hover:bg-m3-primary group-hover:text-m3-on-primary text-xs font-semibold text-m3-on-surface transition-colors duration-200 ease-m3">
+								{t('blog.read_guide')}
+							</span>
+						</div>
+					</a>
+				);
+			})}
+		</div>
+
+		<div id="blog-empty-filter" class="hidden text-center py-14 bg-m3-surface-low rounded-[24px] space-y-3 px-6">
+			<BookOpen size={40} className="mx-auto text-m3-on-surface-variant/70" />
+			<p class="text-sm font-medium text-m3-on-surface-variant">{blogCopy.emptySearch}</p>
+			<button
+				type="button"
+				id="blog-reset-btn"
+				class="tool-button-secondary min-h-[44px] inline-flex items-center px-5 text-xs sm:text-sm"
+			>
+				{blogCopy.resetFilter}
+			</button>
 		</div>
 
 		{guides.length === 0 && (
-			<div class="text-center py-20 bg-zinc-50 dark:bg-zinc-950 rounded-2xl border-2 border-dashed border-zinc-200 dark:border-zinc-800">
-				<BookOpen size={48} className="mx-auto text-zinc-300 mb-4" />
-				<h3 class="text-xl font-bold text-zinc-900 dark:text-zinc-50">{t('blog.coming_soon')}</h3>
-				<p class="text-zinc-500 dark:text-zinc-400">{t('blog.coming_soon_desc')}</p>
+			<div class="text-center py-16 bg-m3-surface-low rounded-[28px]">
+				<BookOpen size={44} className="mx-auto text-m3-on-surface-variant/60 mb-3" />
+				<h3 class="text-xl font-bold text-m3-on-surface font-outfit">{t('blog.coming_soon')}</h3>
+				<p class="text-m3-on-surface-variant text-sm mt-1">{t('blog.coming_soon_desc')}</p>
 			</div>
 		)}
 
-		<!-- How it Works Section -->
-		<div class="mt-32">
-			<div class="text-center mb-16">
-				<h2 class="text-3xl md:text-5xl font-bold font-outfit text-zinc-900 dark:text-zinc-50 mb-4">{t('blog.how.title')}</h2>
-				<p class="text-zinc-500 dark:text-zinc-400 text-lg">{t('blog.how.subtitle')}</p>
+		<!-- How it Works Tonal Section -->
+		<div class="space-y-6 pt-2">
+			<div class="px-1">
+				<h2 class="text-2xl sm:text-3xl font-bold font-outfit text-m3-on-surface mb-1.5">{t('blog.how.title')}</h2>
+				<p class="text-m3-on-surface-variant text-base">{t('blog.how.subtitle')}</p>
 			</div>
-			
-			<div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-				<div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-10 text-center space-y-6 hover:shadow-lg dark:hover:shadow-zinc-950/50 transition-all">
-					<div class="w-16 h-16 bg-zinc-50 dark:bg-zinc-900/30 text-rose-500 rounded-2xl flex items-center justify-center mx-auto">
-						<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cloud-off"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></svg>
+
+			<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+				<div class="bg-m3-surface-low rounded-[24px] p-6 space-y-4">
+					<div class="w-12 h-12 bg-m3-error-container text-m3-on-error-container rounded-2xl flex items-center justify-center">
+						<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></svg>
 					</div>
-					<div class="space-y-3">
-						<h3 class="text-xl font-bold text-zinc-900 dark:text-zinc-50">{t('blog.how.step1.title')}</h3>
-						<p class="text-zinc-500 dark:text-zinc-400 text-sm leading-relaxed">{t('blog.how.step1.text')}</p>
+					<div class="space-y-1.5">
+						<h3 class="text-lg font-bold text-m3-on-surface font-outfit">{t('blog.how.step1.title')}</h3>
+						<p class="text-m3-on-surface-variant text-sm leading-relaxed">{t('blog.how.step1.text')}</p>
 					</div>
 				</div>
 
-				<div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-10 text-center space-y-6 hover:shadow-lg dark:hover:shadow-zinc-950/50 transition-all">
-					<div class="w-16 h-16 bg-zinc-50 dark:bg-zinc-900/30 text-blue-500 rounded-2xl flex items-center justify-center mx-auto">
-						<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cpu"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>
+				<div class="bg-m3-surface-low rounded-[24px] p-6 space-y-4">
+					<div class="w-12 h-12 bg-m3-primary-container text-m3-on-primary-container rounded-2xl flex items-center justify-center">
+						<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>
 					</div>
-					<div class="space-y-3">
-						<h3 class="text-xl font-bold text-zinc-900 dark:text-zinc-50">{t('blog.how.step2.title')}</h3>
-						<p class="text-zinc-500 dark:text-zinc-400 text-sm leading-relaxed">{t('blog.how.step2.text')}</p>
+					<div class="space-y-1.5">
+						<h3 class="text-lg font-bold text-m3-on-surface font-outfit">{t('blog.how.step2.title')}</h3>
+						<p class="text-m3-on-surface-variant text-sm leading-relaxed">{t('blog.how.step2.text')}</p>
 					</div>
 				</div>
 
-				<div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-10 text-center space-y-6 hover:shadow-lg dark:hover:shadow-zinc-950/50 transition-all">
-					<div class="w-16 h-16 bg-zinc-50 dark:bg-zinc-900/30 text-emerald-500 rounded-2xl flex items-center justify-center mx-auto">
-						<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+				<div class="bg-m3-surface-low rounded-[24px] p-6 space-y-4">
+					<div class="w-12 h-12 bg-m3-tertiary-container text-m3-on-tertiary-container rounded-2xl flex items-center justify-center">
+						<ShieldCheck size={24} />
 					</div>
-					<div class="space-y-3">
-						<h3 class="text-xl font-bold text-zinc-900 dark:text-zinc-50">{t('blog.how.step3.title')}</h3>
-						<p class="text-zinc-500 dark:text-zinc-400 text-sm leading-relaxed">{t('blog.how.step3.text')}</p>
+					<div class="space-y-1.5">
+						<h3 class="text-lg font-bold text-m3-on-surface font-outfit">{t('blog.how.step3.title')}</h3>
+						<p class="text-m3-on-surface-variant text-sm leading-relaxed">{t('blog.how.step3.text')}</p>
 					</div>
 				</div>
 			</div>
 		</div>
 
-		<!-- Philosophy Section -->
-		<div class="mt-32 max-w-4xl mx-auto">
-			<div class="bg-gradient-to-br from-zinc-900 to-zinc-800 rounded-2xl p-12 text-center relative overflow-hidden shadow-xl border border-zinc-700/50">
-				<!-- Decorative elements -->
-				<div class="absolute top-0 left-0 w-full h-full opacity-20">
-					<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-white dark:bg-zinc-900 rounded-full blur-[120px]"></div>
-				</div>
-				
-				<div class="relative z-10 space-y-8">
-					<div class="inline-flex items-center justify-center w-20 h-20 bg-white dark:bg-zinc-900/10 rounded-2xl backdrop-blur-xl border border-white/20 text-white mb-2 shadow-inner">
-						<ShieldCheck size={36} className="text-zinc-200" />
-					</div>
-					
-					<div class="space-y-4">
-						<h2 class="text-3xl md:text-5xl font-bold font-outfit text-white leading-tight">
-							{t('blog.philosophy.title')}
-						</h2>
-						<p class="text-zinc-400 text-lg md:text-xl leading-relaxed max-w-2xl mx-auto italic">
-							“{t('blog.philosophy.text')}”
-						</p>
-					</div>
-
-					<div class="pt-8 border-t border-white/10">
-						<div class="flex flex-col items-center">
-							<span class="text-zinc-500 dark:text-zinc-400 text-sm font-bold tracking-[0.4em] mb-2 font-outfit uppercase">{t('blog.signature')}</span>
-							<div class="h-0.5 w-16 bg-gradient-to-r from-transparent via-zinc-500 to-transparent opacity-50"></div>
-						</div>
-					</div>
-				</div>
+		<!-- M3 Tonal Philosophy Banner -->
+		<div class="bg-m3-secondary-container text-m3-on-secondary-container rounded-[28px] p-8 sm:p-12 text-center space-y-5">
+			<div class="inline-flex items-center justify-center w-14 h-14 bg-m3-surface-lowest/80 text-m3-primary rounded-2xl">
+				<ShieldCheck size={28} />
+			</div>
+			<div class="space-y-3 max-w-2xl mx-auto">
+				<h2 class="text-2xl sm:text-3xl font-bold font-outfit leading-snug">
+					{t('blog.philosophy.title')}
+				</h2>
+				<p class="text-base sm:text-lg opacity-90 leading-relaxed">
+					"{t('blog.philosophy.text')}"
+				</p>
+			</div>
+			<div class="pt-3 text-xs font-bold tracking-widest uppercase opacity-80">
+				{t('blog.signature')}
 			</div>
 		</div>
 	</div>
+
+	<script is:inline>
+		(() => {
+			let activeCategory = 'all';
+			const filterButtons = document.querySelectorAll('.blog-filter-btn');
+			const cards = document.querySelectorAll('.blog-guide-card');
+			const searchInput = document.getElementById('blog-search-input');
+			const clearBtn = document.getElementById('blog-search-clear');
+			const emptyState = document.getElementById('blog-empty-filter');
+			const resetBtn = document.getElementById('blog-reset-btn');
+
+			const applyFilters = () => {
+				const query = (searchInput && 'value' in searchInput ? searchInput.value : '').trim().toLowerCase();
+				if (clearBtn) {
+					clearBtn.classList.toggle('hidden', query.length === 0);
+					clearBtn.classList.toggle('flex', query.length > 0);
+				}
+
+				let visible = 0;
+				cards.forEach((card) => {
+					const cat = card.getAttribute('data-guide-category') || '';
+					const hay = card.getAttribute('data-guide-search') || '';
+					const matchesCat = activeCategory === 'all' || cat === activeCategory;
+					const matchesQuery = !query || hay.includes(query);
+					const show = matchesCat && matchesQuery;
+					card.classList.toggle('hidden', !show);
+					if (show) visible++;
+				});
+
+				if (emptyState) {
+					emptyState.classList.toggle('hidden', visible > 0);
+				}
+			};
+
+			const setCategory = (cat) => {
+				activeCategory = cat;
+				filterButtons.forEach((btn) => {
+					const isCurrent = btn.getAttribute('data-blog-filter') === cat;
+					btn.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+					btn.classList.toggle('bg-m3-secondary-container', isCurrent);
+					btn.classList.toggle('text-m3-on-secondary-container', isCurrent);
+					btn.classList.toggle('border-m3-primary/35', isCurrent);
+					btn.classList.toggle('bg-m3-surface-low', !isCurrent);
+					btn.classList.toggle('text-m3-on-surface-variant', !isCurrent);
+					btn.classList.toggle('border-m3-outline-variant/45', !isCurrent);
+				});
+				applyFilters();
+			};
+
+			filterButtons.forEach((btn) => {
+				btn.addEventListener('click', () => {
+					setCategory(btn.getAttribute('data-blog-filter') || 'all');
+				});
+			});
+
+			if (searchInput) {
+				searchInput.addEventListener('input', applyFilters);
+			}
+			if (clearBtn && searchInput) {
+				clearBtn.addEventListener('click', () => {
+					searchInput.value = '';
+					applyFilters();
+					searchInput.focus();
+				});
+			}
+			if (resetBtn && searchInput) {
+				resetBtn.addEventListener('click', () => {
+					searchInput.value = '';
+					setCategory('all');
+				});
+			}
+		})();
+	</script>
 </BaseLayout>

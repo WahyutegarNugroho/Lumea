@@ -1,5 +1,5 @@
 import { withErrorBoundary } from '../ui/withErrorBoundary';
-import { ExternalLink, ShieldCheck, Zap, ArrowRight, Database } from 'lucide-react';
+import { ExternalLink, ShieldCheck, Zap, FileSpreadsheet, CheckCircle2 } from 'lucide-react';
 import { useTranslations } from '../../lib/i18n';
 
 interface Props {
@@ -8,85 +8,96 @@ interface Props {
 
 function ExcelToPdf({ lang = 'en' }: Props) {
   const t = useTranslations(lang);
-  const externalLink = "https://www.ilovepdf.com/excel_to_pdf";
+  const externalLink = 'https://www.ilovepdf.com/excel_to_pdf';
+
+  const features = [
+    t('ui.feature_excel_sheets'),
+    t('ui.feature_excel_vector'),
+    t('ui.feature_ssl_security'),
+  ];
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Main Card: The Redirector */}
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-8 text-center flex flex-col items-center justify-center space-y-6 shadow-sm relative overflow-hidden">
-          <div className="w-20 h-20 bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 rounded-xl flex items-center justify-center border border-zinc-200/80 dark:border-zinc-700">
-            <Database size={36} className="text-zinc-700 dark:text-zinc-300" />
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        {/* Main Action Card */}
+        <div className="bg-m3-surface-low dark:bg-m3-surface-high border border-m3-outline-variant/30 rounded-3xl p-6 sm:p-8 text-center flex flex-col items-center justify-center space-y-5 relative overflow-hidden">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-m3-primary-container text-m3-on-primary-container rounded-2xl flex items-center justify-center shadow-xs">
+            <FileSpreadsheet size={34} className="sm:w-10 sm:h-10" />
           </div>
-          
-          <div className="space-y-2">
-            <h3 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50 font-outfit tracking-tight">
+
+          <div className="space-y-2 max-w-sm">
+            <h3 className="text-xl sm:text-2xl font-bold font-outfit text-m3-on-surface tracking-tight">
               {t('tool.excel-to-pdf.title')}
             </h3>
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm max-w-sm mx-auto leading-relaxed">
+            <p className="text-m3-on-surface-variant text-xs sm:text-sm leading-relaxed">
               {t('ui.high_fidelity_desc')}
             </p>
           </div>
 
-          <a 
-            href={externalLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full py-3.5 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg font-bold flex items-center justify-center gap-2 hover:bg-zinc-800 dark:hover:bg-white transition-all shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
-          >
-            <span>{t('ui.open_external_tool')}</span>
-            <ExternalLink size={16} />
-          </a>
+          <div className="w-full max-w-sm space-y-3 pt-2">
+            <a
+              href={externalLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${t('ui.open_external_tool')} (iLovePDF)`}
+              className="tool-button-primary w-full min-h-[46px] py-3 px-6 flex items-center justify-center gap-2 text-sm font-bold shadow-xs hover:shadow-sm"
+            >
+              <span>{t('ui.open_external_tool')}</span>
+              <ExternalLink size={16} aria-hidden="true" />
+            </a>
 
-          <p className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">
-            {t('ui.powered_by')}
-          </p>
+            <p className="text-xs font-semibold text-m3-on-surface-variant/85 tracking-wide">
+              {t('ui.powered_by')}
+            </p>
+          </div>
         </div>
 
-        {/* Info & Benefits Area */}
-        <div className="space-y-6 flex flex-col justify-center">
-          <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-6">
-            <div className="flex gap-4">
-              <div className="w-10 h-10 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-50 rounded-lg flex items-center justify-center shrink-0 shadow-2xs">
-                <Zap size={20} className="text-amber-500" />
+        {/* Info, Transparency & Feature Highlights Card */}
+        <div className="bg-m3-surface-low dark:bg-m3-surface-high border border-m3-outline-variant/30 rounded-3xl p-6 sm:p-8 space-y-6 flex flex-col justify-between">
+          <div className="space-y-5">
+            <div className="flex gap-3.5">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-m3-primary-container text-m3-on-primary-container rounded-xl flex items-center justify-center shrink-0">
+                <Zap size={19} />
               </div>
               <div className="space-y-1">
-                <h4 className="font-bold text-zinc-900 dark:text-zinc-50 text-base">{t('ui.why_external')}</h4>
-                <p className="text-zinc-600 dark:text-zinc-400 text-sm leading-relaxed">
-                   {t('ui.excel_to_pdf_why_desc')}
+                <h4 className="font-bold text-m3-on-surface text-sm sm:text-base font-outfit">
+                  {t('ui.why_external')}
+                </h4>
+                <p className="text-m3-on-surface-variant text-xs sm:text-sm leading-relaxed">
+                  {t('ui.excel_to_pdf_why_desc')}
                 </p>
               </div>
             </div>
 
-            <div className="pt-6 border-t border-zinc-200 dark:border-zinc-800 flex gap-4">
-              <div className="w-10 h-10 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-400 rounded-lg flex items-center justify-center shrink-0 shadow-2xs">
-                <ShieldCheck size={20} />
+            <div className="pt-4 border-t border-m3-outline-variant/30 flex gap-3.5">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-m3-tertiary-container text-m3-on-tertiary-container rounded-xl flex items-center justify-center shrink-0">
+                <ShieldCheck size={19} />
               </div>
               <div className="space-y-1">
-                <h4 className="font-bold text-emerald-800 dark:text-emerald-300 text-base">{t('ui.privacy_shield')}</h4>
-                <p className="text-emerald-700/90 dark:text-emerald-400/90 text-sm leading-relaxed">
+                <h4 className="font-bold text-m3-on-surface text-sm sm:text-base font-outfit">
+                  {t('ui.privacy_shield')}
+                </h4>
+                <p className="text-m3-on-surface-variant text-xs sm:text-sm leading-relaxed">
                   {t('ui.excel_to_pdf_privacy_desc')}
                 </p>
               </div>
             </div>
           </div>
 
-          <a 
-            href={externalLink} 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            className="block p-5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-900 text-white dark:bg-zinc-950 dark:text-zinc-100 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
-          >
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <h5 className="text-[10px] font-black uppercase tracking-widest text-zinc-400">{t('ui.ready_to_convert')}</h5>
-                <p className="text-base font-bold">{t('ui.start_high_quality')}</p>
-              </div>
-              <div className="w-8 h-8 rounded-md bg-white/10 flex items-center justify-center group-hover:translate-x-1 transition-transform">
-                <ArrowRight size={16} />
-              </div>
-            </div>
-          </a>
+          {/* Key Features List */}
+          <div className="pt-4 border-t border-m3-outline-variant/30 space-y-2.5">
+            <h5 className="text-xs font-bold uppercase tracking-wider text-m3-on-surface-variant">
+              {t('ui.features_highlight')}
+            </h5>
+            <ul className="space-y-2 text-xs sm:text-sm text-m3-on-surface">
+              {features.map((feature, idx) => (
+                <li key={idx} className="flex items-center gap-2">
+                  <CheckCircle2 size={16} className="text-m3-primary shrink-0" />
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </div>

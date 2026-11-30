@@ -1,224 +1,385 @@
 import { withErrorBoundary } from '../ui/withErrorBoundary';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { PrivacyShieldCard } from '../ui/PrivacyShieldCard';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 // @ts-expect-error -- bwip-js has no TS types
 import bwipjs from 'bwip-js';
-import { Download, Barcode, ShieldCheck, Zap, Info, Settings2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import {
+  Download,
+  Barcode,
+  Copy,
+  Check,
+  Trash2,
+  Hash,
+  AlertCircle,
+  CheckCircle2,
+  Type,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useTranslations } from '../../lib/i18n';
 import { useDownload } from '../../lib/hooks/useDownload';
+import { useCopyToClipboard } from '../../lib/hooks/useCopyToClipboard';
+import {
+  BARCODE_SCALES,
+  BARCODE_SYMBOLOGIES,
+  getBarcodeErrorKey,
+  sanitizeBarcodeFilename,
+  validateBarcodeInput,
+  type BarcodeScale,
+  type BarcodeSymbologyId,
+} from '../../lib/barcodeUtils';
 
 interface Props {
   lang?: string;
 }
 
-const BARCODE_TYPES = [
-  { id: 'code128', name: 'Code 128 (General)', desc: 'Supports all ASCII characters' },
-  { id: 'ean13', name: 'EAN-13 (Retail)', desc: 'Requires exactly 13 digits' },
-  { id: 'ean8', name: 'EAN-8 (Retail)', desc: 'Requires exactly 8 digits' },
-  { id: 'upca', name: 'UPC-A (USA Retail)', desc: 'Requires exactly 12 digits' },
-  { id: 'code39', name: 'Code 39 (Industrial)', desc: 'Uppercase letters, numbers, and some symbols' },
-  { id: 'itf14', name: 'ITF-14 (Shipping)', desc: 'Requires 14 digits' },
-];
+const KEY_FALLBACKS: Record<string, string> = {
+  'ui.barcode_code128_name': 'Code 128 (General)',
+  'ui.barcode_code128_desc': 'Supports all printable ASCII characters',
+  'ui.barcode_ean13_name': 'EAN-13 (Retail)',
+  'ui.barcode_ean13_desc': 'Requires 12 or 13 numeric digits',
+  'ui.barcode_ean8_name': 'EAN-8 (Compact Retail)',
+  'ui.barcode_ean8_desc': 'Requires 7 or 8 numeric digits',
+  'ui.barcode_upca_name': 'UPC-A (North America Retail)',
+  'ui.barcode_upca_desc': 'Requires 11 or 12 numeric digits',
+  'ui.barcode_code39_name': 'Code 39 (Industrial)',
+  'ui.barcode_code39_desc': 'Uppercase A-Z, 0-9, space, and - . $ / + %',
+  'ui.barcode_itf14_name': 'ITF-14 (Logistics)',
+  'ui.barcode_itf14_desc': 'Requires 13 or 14 numeric digits',
+  'ui.barcode_scale': 'Resolution Scale',
+  'ui.barcode_show_text': 'Show Text Label',
+  'ui.barcode_use_sample': 'Use Sample',
+  'ui.barcode_download_svg': 'Download SVG',
+  'ui.barcode_copy_svg': 'Copy SVG',
+  'ui.barcode_copied': 'Copied!',
+  'ui.barcode_empty_stage': 'Enter valid barcode content to update the preview.',
+  'ui.barcode_err_ean13': 'EAN-13 requires 12 or 13 numeric digits.',
+  'ui.barcode_err_ean8': 'EAN-8 requires 7 or 8 numeric digits.',
+  'ui.barcode_err_upca': 'UPC-A requires 11 or 12 numeric digits.',
+  'ui.barcode_err_itf14': 'ITF-14 requires 13 or 14 numeric digits.',
+  'ui.barcode_err_code39': 'Code 39 only supports uppercase A-Z, 0-9, spaces, and - . $ / + %.',
+};
 
 function BarcodeGenerator({ lang = 'en' }: Props) {
   const t = useTranslations(lang);
   const { download } = useDownload();
-  const [content, setContent] = useState('1234567890');
-  const [type, setType] = useState('code128');
-  const [error, setError] = useState<string | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const renderTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { copied, copy } = useCopyToClipboard();
 
-  const generateBarcode = useCallback(() => {
+  const label = useCallback(
+    (key: string, defaultText?: string): string => {
+      const value = t(key);
+      if (value !== key) return value;
+      return KEY_FALLBACKS[key] || defaultText || key;
+    },
+    [t]
+  );
+
+  const [type, setType] = useState<BarcodeSymbologyId>('code128');
+  const [content, setContent] = useState('1234567890');
+  const [scale, setScale] = useState<BarcodeScale>(4);
+  const [includeText, setIncludeText] = useState(true);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const selectedSpec = useMemo(
+    () => BARCODE_SYMBOLOGIES.find((item) => item.id === type) ?? BARCODE_SYMBOLOGIES[0],
+    [type]
+  );
+
+  const validation = useMemo(() => validateBarcodeInput(type, content), [type, content]);
+
+  const encodedResult = useMemo<{
+    svgMarkup: string;
+    encoderFailed: boolean;
+  }>(() => {
+    if (!validation.valid) {
+      return { svgMarkup: '', encoderFailed: false };
+    }
+
+    try {
+      const svg = bwipjs.toSVG({
+        bcid: type,
+        text: content,
+        scale,
+        height: 12,
+        includetext: includeText,
+        textxalign: 'center',
+        paddingwidth: 15,
+        paddingheight: 15,
+        backgroundcolor: 'ffffff',
+      }) as string;
+      return { svgMarkup: svg, encoderFailed: false };
+    } catch {
+      return { svgMarkup: '', encoderFailed: true };
+    }
+  }, [validation.valid, type, content, scale, includeText]);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const ctx = canvas.getContext('2d');
     if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    if (!content.trim()) {
-      setError(t('ui.barcode_content_empty') || 'Content cannot be empty');
-      return;
-    }
+    if (!encodedResult.svgMarkup) return;
 
     try {
       bwipjs.toCanvas(canvas, {
-        bcid: type,       
-        text: content,    
-        scale: 4,         
-        height: 12,       
-        includetext: true, 
+        bcid: type,
+        text: content,
+        scale,
+        height: 12,
+        includetext: includeText,
         textxalign: 'center',
         paddingwidth: 15,
         paddingheight: 15,
-        backgroundcolor: 'ffffff'
+        backgroundcolor: 'ffffff',
       });
-      setError(null);
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : (t('ui.barcode_data_invalid') || 'Invalid barcode data');
-      setError(msg.split(':').pop()?.trim() || msg);
+    } catch (err) {
+      console.error('Barcode canvas render error:', err);
     }
-  }, [content, type, t]);
+  }, [encodedResult.svgMarkup, type, content, scale, includeText]);
 
-  useEffect(() => {
-    if (renderTimeout.current) clearTimeout(renderTimeout.current);
-    
-    renderTimeout.current = setTimeout(() => {
-      generateBarcode();
-    }, 50);
+  const errorMessage = useMemo(() => {
+    if (!validation.valid && validation.reason) {
+      return label(getBarcodeErrorKey(validation.reason));
+    }
+    if (encodedResult.encoderFailed) {
+      return label('ui.barcode_data_invalid', 'Invalid data for this barcode type');
+    }
+    return null;
+  }, [validation, encodedResult.encoderFailed, label]);
 
-    return () => {
-      if (renderTimeout.current) clearTimeout(renderTimeout.current);
-    };
-  }, [content, type, generateBarcode]);
+  const canExport = Boolean(encodedResult.svgMarkup) && !errorMessage;
 
-  const downloadBarcode = () => {
-    if (!canvasRef.current || error) return;
+  const handleDownloadPng = () => {
+    if (!canvasRef.current || !canExport) return;
     const url = canvasRef.current.toDataURL('image/png');
-    download(url, `barcode-${type}-${content}.png`);
+    download(url, `barcode-${type}-${sanitizeBarcodeFilename(content)}.png`);
   };
 
-  const selectedTypeInfo = BARCODE_TYPES.find(t => t.id === type);
+  const handleDownloadSvg = () => {
+    if (!encodedResult.svgMarkup || !canExport) return;
+    const blob = new Blob([encodedResult.svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+    download(blob, `barcode-${type}-${sanitizeBarcodeFilename(content)}.svg`);
+  };
+
+  const handleCopySvg = async () => {
+    if (!encodedResult.svgMarkup || !canExport) return;
+    await copy(encodedResult.svgMarkup);
+    toast.success(label('ui.barcode_copied'));
+  };
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-        {/* Input Area */}
-        <div className="space-y-6 flex flex-col justify-center">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 shadow-xs space-y-6">
-            <div className="flex items-center gap-4">
-               <div className="w-12 h-12 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg flex items-center justify-center shrink-0">
-                  <Barcode size={24} />
-               </div>
-               <div>
-                  <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-lg tracking-tight">{t('ui.barcode_engine')}</h4>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 font-bold uppercase tracking-wider mt-0.5">{t('ui.smart_validation')}</p>
-               </div>
-            </div>
-
-            <div className="space-y-5">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-1.5">
-                  <Settings2 size={14} className="text-zinc-500 dark:text-zinc-400" />
-                  <label htmlFor="barcode-type" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider">{t('ui.barcode_type')}</label>
-                </div>
-                <select 
-                  id="barcode-type"
-                  value={type}
-                  onChange={(e) => setType(e.target.value)}
-                  className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-2.5 font-bold text-zinc-900 dark:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 cursor-pointer"
-                >
-                  {BARCODE_TYPES.map(t => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5 pt-0.5">
-                  <Info size={12} className="shrink-0" /> {selectedTypeInfo?.desc}
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-1.5">
-                  <Zap size={14} className="text-zinc-500 dark:text-zinc-400" />
-                  <label htmlFor="barcode-content" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider">{t('ui.barcode_content')}</label>
-                </div>
-                <input 
-                  id="barcode-content"
-                  type="text" 
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder={t('ui.barcode_placeholder')}
-                  className={`w-full bg-zinc-50 dark:bg-zinc-950 border rounded-lg px-4 py-2.5 font-mono font-bold text-zinc-900 dark:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 ${
-                    error 
-                      ? 'border-rose-500 focus-visible:ring-rose-500' 
-                      : 'border-zinc-200 dark:border-zinc-800 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100'
-                  }`}
-                />
-                
-                {error ? (
-                  <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 p-2.5 rounded-lg border border-rose-200 dark:border-rose-900/50">
-                    <AlertCircle size={16} className="shrink-0" />
-                    <p className="text-xs font-medium">{error}</p>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 p-2.5 rounded-lg border border-emerald-200 dark:border-emerald-900/50">
-                    <CheckCircle2 size={16} className="shrink-0" />
-                    <p className="text-xs font-medium">{t('ui.format_correct')}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <button 
-              type="button"
-              onClick={downloadBarcode}
-              disabled={!!error}
-              className={`w-full py-3.5 px-6 rounded-lg font-bold flex items-center justify-center gap-2 transition-all shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 ${
-                error 
-                  ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-600 cursor-not-allowed shadow-none' 
-                  : 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-white'
-              }`}
-            >
-              <Download size={18} />
-              {t('ui.download_png')}
-            </button>
-          </div>
-
-          <div className="bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/40 rounded-xl p-5 flex gap-4 items-start">
-            <div className="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded-lg flex items-center justify-center shrink-0 border border-emerald-200 dark:border-emerald-800/40">
-              <ShieldCheck size={20} />
-            </div>
-            <div className="space-y-1">
-              <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">{t('ui.on_device_generation')}</h4>
-              <p className="text-zinc-600 dark:text-zinc-400 text-xs leading-relaxed">
-                {t('ui.barcode_privacy_desc')}
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Left: Input & Settings */}
+        <div className="lg:col-span-7 bg-m3-surface-container rounded-2xl p-5 sm:p-6 space-y-5 flex flex-col justify-between">
+          <div className="space-y-5">
+            {/* Barcode Format Selector */}
+            <div className="space-y-2">
+              <label
+                htmlFor="barcode-type"
+                className="block text-xs font-semibold text-m3-on-surface-variant"
+              >
+                {label('ui.barcode_type')}
+              </label>
+              <select
+                id="barcode-type"
+                value={type}
+                onChange={(e) => setType(e.target.value as BarcodeSymbologyId)}
+                className="w-full min-h-[48px] rounded-xl px-4 py-2.5 bg-m3-surface-lowest dark:bg-m3-surface-high text-m3-on-surface border border-m3-outline-variant/45 font-semibold text-sm cursor-pointer focus:outline-none focus:border-m3-primary focus:ring-2 focus:ring-m3-primary/25 transition-all"
+              >
+                {BARCODE_SYMBOLOGIES.map((spec) => (
+                  <option key={spec.id} value={spec.id}>
+                    {label(spec.nameKey, spec.nameFallback)}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-m3-on-surface-variant">
+                {label(selectedSpec.descKey, selectedSpec.descFallback)}
               </p>
+            </div>
+
+            {/* Barcode Content Input */}
+            <div className="space-y-2 pt-3 border-t border-m3-outline-variant/30">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="barcode-content"
+                  className="text-xs font-semibold text-m3-on-surface-variant"
+                >
+                  {label('ui.barcode_content')}
+                </label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setContent(selectedSpec.sample)}
+                    className="min-h-[44px] px-3 rounded-xl bg-m3-surface-lowest dark:bg-m3-surface-high hover:bg-m3-surface-high dark:hover:bg-m3-surface-highest border border-m3-outline-variant/45 text-xs font-semibold text-m3-on-surface transition-colors flex items-center gap-1.5"
+                  >
+                    <Hash size={14} />
+                    <span>{label('ui.barcode_use_sample')}</span>
+                  </button>
+                  {content.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setContent('')}
+                      className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-lowest dark:hover:bg-m3-surface-high transition-colors flex items-center gap-1.5"
+                    >
+                      <Trash2 size={14} />
+                      <span>{label('ui.clear')}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <input
+                id="barcode-content"
+                type="text"
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder={label('ui.barcode_placeholder')}
+                aria-invalid={Boolean(errorMessage)}
+                className={`w-full min-h-[48px] rounded-xl px-4 py-2.5 bg-m3-surface-lowest dark:bg-m3-surface-high text-m3-on-surface border font-mono font-bold text-sm placeholder:text-m3-on-surface-variant/70 focus:outline-none focus:ring-2 transition-all ${
+                  errorMessage
+                    ? 'border-m3-error focus:border-m3-error focus:ring-m3-error/25'
+                    : 'border-m3-outline-variant/45 focus:border-m3-primary focus:ring-m3-primary/25'
+                }`}
+              />
+
+              {errorMessage ? (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 text-m3-on-error-container bg-m3-error-container p-3 rounded-xl text-xs font-semibold"
+                >
+                  <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                  <span>{errorMessage}</span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-m3-on-tertiary-container bg-m3-tertiary-container p-3 rounded-xl text-xs font-semibold">
+                  <CheckCircle2 size={16} className="shrink-0" />
+                  <span>{label('ui.format_correct')}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Print Options: Scale + Text Label Toggle */}
+            <div className="pt-3 border-t border-m3-outline-variant/30 grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+              <div className="space-y-2">
+                <span className="block text-xs font-semibold text-m3-on-surface-variant">
+                  {label('ui.barcode_scale')}
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {BARCODE_SCALES.map((s) => {
+                    const active = scale === s;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setScale(s)}
+                        className={`min-h-[44px] px-2 rounded-xl text-xs font-bold font-mono tabular-nums transition-colors flex items-center justify-center ${
+                          active
+                            ? 'bg-m3-primary text-m3-on-primary shadow-sm'
+                            : 'bg-m3-surface-lowest dark:bg-m3-surface-high text-m3-on-surface border border-m3-outline-variant/45 hover:bg-m3-surface-high dark:hover:bg-m3-surface-highest'
+                        }`}
+                      >
+                        {s}x
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  aria-pressed={includeText}
+                  onClick={() => setIncludeText((prev) => !prev)}
+                  className={`min-h-[44px] w-full px-3.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 border ${
+                    includeText
+                      ? 'bg-m3-primary-container text-m3-on-primary-container border-m3-primary/30'
+                      : 'bg-m3-surface-lowest dark:bg-m3-surface-high text-m3-on-surface-variant border-m3-outline-variant/45 hover:text-m3-on-surface'
+                  }`}
+                >
+                  <Type size={15} />
+                  <span>{label('ui.barcode_show_text')}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Preview Area */}
-        <div className="space-y-6">
-          <div className="bg-zinc-950 rounded-xl border border-zinc-800 shadow-xs overflow-hidden min-h-[460px] flex flex-col group relative">
-             <div className="flex items-center justify-between p-5 border-b border-zinc-800 bg-zinc-900/50">
-                <div className="flex items-center gap-2.5">
-                   <div className="w-8 h-8 bg-zinc-800 rounded-lg flex items-center justify-center border border-zinc-700">
-                      <Barcode size={16} className="text-zinc-400" />
-                   </div>
-                   <h4 className="text-white font-bold font-outfit text-base">{t('ui.realtime_preview')}</h4>
-                </div>
-             </div>
+        {/* Right: Preview Stage & Export Actions */}
+        <div className="lg:col-span-5 bg-m3-surface-container rounded-2xl p-5 sm:p-6 space-y-4 flex flex-col justify-between">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-m3-on-surface-variant">
+                {label('ui.realtime_preview')}
+              </span>
+              <span className="text-xs font-mono tabular-nums font-semibold text-m3-on-surface bg-m3-surface-lowest dark:bg-m3-surface-high border border-m3-outline-variant/40 px-2.5 py-1 rounded-lg">
+                {type.toUpperCase()} · {scale}x
+              </span>
+            </div>
 
-             <div className="flex-1 p-8 flex flex-col items-center justify-center relative overflow-hidden bg-zinc-900/30">
-                <div className={`bg-white p-8 rounded-xl shadow-md transition-opacity duration-300 relative z-10 ${
-                  error ? 'opacity-20' : 'opacity-100'
-                }`}>
-                   <canvas ref={canvasRef} className="max-w-full h-auto"></canvas>
-                </div>
-                
-                {error && (
-                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center space-y-3 p-8 text-center bg-zinc-950/80 backdrop-blur-xs">
-                     <div className="w-14 h-14 bg-rose-950/40 text-rose-400 rounded-xl flex items-center justify-center border border-rose-900/50">
-                        <AlertCircle size={28} />
-                     </div>
-                     <div className="space-y-1">
-                        <p className="text-white font-bold text-base">{t('ui.invalid_input')}</p>
-                        <p className="text-zinc-400 text-xs max-w-[220px]">{t('ui.barcode_preview_error')}</p>
-                     </div>
-                  </div>
-                )}
+            <div className="rounded-xl bg-m3-surface-lowest dark:bg-m3-surface-low border border-m3-outline-variant/35 p-5 flex items-center justify-center min-h-[248px]">
+              <div
+                className={`bg-white p-4 sm:p-5 rounded-xl border border-m3-outline-variant/25 shadow-xs flex items-center justify-center ${
+                  canExport ? '' : 'hidden'
+                }`}
+              >
+                <canvas ref={canvasRef} className="max-w-full h-auto" />
+              </div>
 
-                {!error && (
-                  <div className="mt-8 text-center relative z-10">
-                    <div className="px-3.5 py-1.5 bg-zinc-900/80 rounded-full border border-zinc-800 flex items-center gap-2">
-                        <span className="w-2 h-2 bg-emerald-400 rounded-full"></span>
-                        <p className="text-xs font-mono text-zinc-400 uppercase tracking-wider">{t('ui.engine_active')}</p>
-                    </div>
-                  </div>
-                )}
-             </div>
+              {!canExport && (
+                <div className="text-center space-y-2.5 max-w-[240px]">
+                  <Barcode size={44} className="mx-auto text-m3-on-surface-variant/55" />
+                  <p className="text-xs leading-relaxed text-m3-on-surface-variant">
+                    {errorMessage || label('ui.barcode_empty_stage')}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-3 pt-1">
+            <button
+              type="button"
+              onClick={handleDownloadPng}
+              disabled={!canExport}
+              className="min-h-[48px] w-full px-6 py-2.5 rounded-full font-semibold text-sm flex items-center justify-center gap-2 bg-m3-primary text-m3-on-primary hover:opacity-92 active:scale-[0.98] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary focus-visible:ring-offset-2 focus-visible:ring-offset-m3-surface disabled:bg-m3-surface-highest disabled:text-m3-on-surface-variant/75 disabled:cursor-not-allowed disabled:active:scale-100"
+            >
+              <Download size={18} />
+              <span>{label('ui.download_png')}</span>
+            </button>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={handleDownloadSvg}
+                disabled={!canExport}
+                className="min-h-[44px] w-full px-4 py-2 rounded-full font-semibold text-xs whitespace-nowrap flex items-center justify-center gap-2 bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-96 dark:hover:brightness-110 active:scale-[0.98] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary disabled:bg-m3-surface-highest disabled:text-m3-on-surface-variant/75 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:scale-100"
+              >
+                <Download size={16} />
+                <span>{label('ui.barcode_download_svg')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCopySvg}
+                disabled={!canExport}
+                className="min-h-[44px] w-full px-4 py-2 rounded-full font-semibold text-xs whitespace-nowrap flex items-center justify-center gap-2 bg-m3-surface-lowest dark:bg-m3-surface-low text-m3-on-surface border border-m3-outline-variant/60 hover:bg-m3-surface-high active:scale-[0.98] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary disabled:bg-m3-surface-highest disabled:text-m3-on-surface-variant/75 disabled:border-m3-outline-variant/30 disabled:cursor-not-allowed disabled:active:scale-100"
+              >
+                {copied ? <Check size={16} /> : <Copy size={16} />}
+                <span>{copied ? label('ui.barcode_copied') : label('ui.barcode_copy_svg')}</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
+
+      <PrivacyShieldCard
+        t={t}
+        titleKey="ui.on_device_generation"
+        descKey="ui.barcode_privacy_desc"
+        decorIcon={Barcode}
+      />
     </div>
   );
 }

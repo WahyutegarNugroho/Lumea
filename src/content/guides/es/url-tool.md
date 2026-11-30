@@ -1,24 +1,23 @@
 ---
-title: "Guía de Codificador y Decodificador de URL"
-description: "Codifique o decodifique URLs de forma segura para su uso en aplicaciones web y solicitudes API."
+title: "Guía de Codificador y Decodificador URL"
+description: "Codifica y decodifica URLs completas o parámetros de consulta localmente en tu navegador."
 category: "dev"
 toolId: "url-tool"
 ---
+La codificación porcentual convierte espacios, símbolos y texto Unicode en secuencias `%XX` seguras para enlaces y peticiones web.
 
-La codificación de URL, también conocida como codificación porcentual, convierte los caracteres especiales en las URLs a un formato que puede transmitirse de forma segura a través de internet.
+### Modo Componente vs URL Completa
 
-### Cómo Usar
+- **Componente (`encodeURIComponent`)** codifica separadores (`/`, `?`, `&`, `=`, `:`), ideal para valores individuales en parámetros de consulta o URLs de redirección.
+- **URL Completa (`encodeURI`)** conserva el protocolo y las rutas mientras codifica espacios y caracteres especiales en todo el enlace.
+- Activa **Tratar + como espacio** al decodificar consultas de formularios (`x-www-form-urlencoded`) donde `+` representa un espacio.
 
-1. **Para codificar**: Escriba o pegue una URL con caracteres especiales (espacios, símbolos, etc.) y la versión codificada aparecerá.
-2. **Para decodificar**: Pegue una URL codificada para ver la versión legible.
-3. **Copiar**: Tome el resultado para usarlo en sus aplicaciones.
+### Cómo Usarlo
 
-### Casos de Uso Comunes
-
-- Preparación de parámetros de consulta para llamadas API
-- Manejo de URLs de redireccionamiento complejas
-- Codificación de caracteres no ASCII para uso web
+1. Elige **Componente** o **URL Completa**, o pulsa **Ejemplo** para cargar una URL de prueba.
+2. Escribe o pega texto normal a la izquierda para codificarlo al instante, o pega una URL codificada a la derecha para decodificarla.
+3. Pulsa **Copiar URL Normal** o **Copiar URL Codificada** para copiar el resultado.
 
 ### Privacidad
 
-Toda la codificación y decodificación de URL se realiza localmente en su navegador. Sus datos nunca abandonan su dispositivo.
+Todo el procesamiento ocurre localmente en la memoria de tu navegador sin enviar enlaces a ningún servidor.

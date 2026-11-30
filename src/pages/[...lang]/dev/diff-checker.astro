@@ -10,16 +10,11 @@ import { useTranslations } from '../../../lib/i18n';
 const t = useTranslations(lang);
 ---
 
-<ToolLayout 
+<ToolLayout
 	title={t('tool.diff-checker.title')}
 	description={t('tool.diff-checker.desc')}
 	category="dev"
 	toolId="diff-checker"
 >
 	<DiffChecker client:only="react" lang={lang} />
-
-	<div slot="guide">
-		<h3>{t('guide.diff-checker.h1')}</h3>
-		<p>{t('guide.diff-checker.p1')}</p>
-	</div>
 </ToolLayout>

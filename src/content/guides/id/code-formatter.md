@@ -1,18 +1,23 @@
 ---
-title: "Formatter dan Beautifier Kode Online"
-description: "Format kode HTML, CSS, dan JavaScript secara instan menggunakan engine Prettier."
+title: "Pemformat dan Pembersih Kode Online"
+description: "Format kode JavaScript, JSON, HTML, dan CSS/SCSS langsung di browser menggunakan engine Prettier."
 category: "dev"
 toolId: "code-formatter"
 ---
-Kode yang bersih dan terformat dengan baik lebih mudah dibaca, di-debug, dan dipelihara. Lumea Code Formatter menggunakan Prettier untuk memperindah kode sumber Anda secara instan.
+Ubah kode sumber yang padat atau diminifikasi menjadi struktur yang konsisten dan mudah dibaca langsung di peramban Anda dengan Prettier.
+
+### Bahasa yang Didukung
+
+- Modul JavaScript serta data JSON (terdeteksi otomatis saat Anda menempel JSON yang valid).
+- Struktur markup dan atribut HTML.
+- Stylesheet CSS maupun SCSS.
 
 ### Cara Menggunakan
 
-1. **Tempel kode Anda**: Tempel kode sumber yang tidak terformat atau diminifikasi ke dalam editor.
-2. **Pilih bahasa**: Pilih JavaScript, HTML, atau CSS untuk menerapkan aturan format yang benar.
-3. **Perindah**: Klik "Beautify Code" untuk mengubah kode Anda menjadi format yang bersih dan mudah dibaca.
-4. **Salin**: Gunakan tombol salin untuk mengambil hasil yang telah diformat.
+1. Pilih bahasa (`JavaScript / JSON`, `HTML`, atau `CSS / SCSS`) serta lebar indentasi (`2 Spasi` atau `4 Spasi`).
+2. Tempel kode sumber Anda di editor, atau klik **Contoh** untuk mencoba cuplikan kode acak.
+3. Klik **Format Kode** untuk merapikan kode secara lokal, lalu salin atau unduh hasilnya.
 
 ### Privasi
 
-Kode Anda tidak pernah meninggalkan komputer Anda. Prettier berjalan langsung di browser Anda untuk memformat kode sumber Anda secara lokal.
+Seluruh proses parsing dan pemformatan berjalan lokal di memori peramban. Kode sumber Anda tidak pernah dikirim ke server mana pun.
