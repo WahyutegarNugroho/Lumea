@@ -403,8 +403,8 @@ function PdfMerge({ lang = 'en' }: Props) {
                     </div>
 
                     {/* Fitur F: Page Range Filter Input */}
-                    <div className="flex items-center gap-2 shrink-0 bg-m3-surface-container px-3.5 py-1.5 rounded-full">
-                      <label htmlFor={`range-${item.id}`} className="text-xs font-medium text-m3-on-surface-variant whitespace-nowrap">
+                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto bg-m3-surface-container px-3.5 py-2 rounded-2xl sm:rounded-full">
+                      <label htmlFor={`range-${item.id}`} className="text-xs font-medium text-m3-on-surface-variant">
                         {t('ui.page_range_label')}
                       </label>
                       <input
@@ -413,7 +413,7 @@ function PdfMerge({ lang = 'en' }: Props) {
                         value={item.pageRange}
                         onChange={(e) => updatePageRange(item.id, e.target.value)}
                         placeholder="all or 1-3, 5"
-                        className={`w-28 sm:w-32 px-3 py-1 text-xs font-mono bg-m3-surface-lowest dark:bg-m3-surface-low border rounded-full focus:outline-none focus:ring-2 ${
+                        className={`flex-1 sm:flex-none w-24 sm:w-32 min-w-[96px] min-h-[36px] px-3 py-1.5 text-xs font-mono bg-m3-surface-lowest dark:bg-m3-surface-low border rounded-full focus:outline-none focus:ring-2 ${
                           isOutOfRange
                             ? 'border-m3-error text-m3-error focus:ring-m3-error'
                             : 'border-m3-outline-variant/50 text-m3-on-surface focus:ring-m3-primary'
@@ -431,7 +431,7 @@ function PdfMerge({ lang = 'en' }: Props) {
                         type="button"
                         onClick={() => moveUp(index)}
                         disabled={index === 0}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-container disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        className="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-container disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer"
                         title={t('ui.move_up')}
                         aria-label={`${t('ui.move_up')} ${item.name}`}
                       >
@@ -442,7 +442,7 @@ function PdfMerge({ lang = 'en' }: Props) {
                         type="button"
                         onClick={() => moveDown(index)}
                         disabled={index === items.length - 1}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-container disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        className="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-container disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer"
                         title={t('ui.move_down')}
                         aria-label={`${t('ui.move_down')} ${item.name}`}
                       >
@@ -452,7 +452,7 @@ function PdfMerge({ lang = 'en' }: Props) {
                       <button
                         type="button"
                         onClick={() => removeItem(index)}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:text-m3-on-error-container hover:bg-m3-error-container transition-colors cursor-pointer ml-1"
+                        className="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:text-m3-on-error-container hover:bg-m3-error-container transition-colors cursor-pointer ml-1"
                         aria-label={t('ui.remove_file')}
                         title={t('ui.remove_file')}
                       >

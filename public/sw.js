@@ -1,4 +1,4 @@
-const CACHE = 'lumea-v2';
+const CACHE = 'lumea-v3';
 const STATIC_ASSETS = [
   '/',
   '/manifest.webmanifest',
@@ -75,6 +75,8 @@ self.addEventListener('fetch', (event) => {
       const newHeaders = new Headers(res.headers);
       newHeaders.set('Cross-Origin-Opener-Policy', 'same-origin');
       newHeaders.set('Cross-Origin-Embedder-Policy', 'require-corp');
+      newHeaders.set('X-Content-Type-Options', 'nosniff');
+      newHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin');
       return new Response(res.body, {
         status: res.status,
         statusText: res.statusText,
@@ -84,32 +86,24 @@ self.addEventListener('fetch', (event) => {
     return res;
   }
 
-  if (url.pathname === '/' || url.pathname.startsWith('/pdf/') || url.pathname.startsWith('/image/') || url.pathname.startsWith('/text/') || url.pathname.startsWith('/dev/') || url.pathname.startsWith('/blog/') || url.pathname.startsWith('/id/') || url.pathname.startsWith('/es/')) {
-    event.respondWith(
-      caches.match(request).then((cached) => {
-        const fetchPromise = fetch(request).then((response) => {
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, clone));
-          }
-          return ensureIsolationHeaders(response);
-        }).catch(() => cached ? ensureIsolationHeaders(cached) : cached);
-        return cached ? ensureIsolationHeaders(cached) : fetchPromise;
+  function networkFirstWithCache(req, onlyBasic) {
+    return fetch(req)
+      .then((response) => {
+        if (response.ok && (!onlyBasic || response.type === 'basic')) {
+          const clone = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, clone));
+        }
+        return ensureIsolationHeaders(response);
       })
-    );
+      .catch(() =>
+        caches.match(req).then((cached) => (cached ? ensureIsolationHeaders(cached) : cached))
+      );
+  }
+
+  if (request.mode === 'navigate' || url.pathname === '/' || url.pathname.startsWith('/pdf/') || url.pathname.startsWith('/image/') || url.pathname.startsWith('/text/') || url.pathname.startsWith('/dev/') || url.pathname.startsWith('/blog/') || url.pathname.startsWith('/id/') || url.pathname.startsWith('/es/')) {
+    event.respondWith(networkFirstWithCache(request, false));
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const fetchPromise = fetch(request).then((response) => {
-        if (response.ok && response.type === 'basic') {
-          const clone = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, clone));
-        }
-        return ensureIsolationHeaders(response);
-      }).catch(() => cached ? ensureIsolationHeaders(cached) : cached);
-      return cached ? ensureIsolationHeaders(cached) : fetchPromise;
-    })
-  );
+  event.respondWith(networkFirstWithCache(request, true));
 });

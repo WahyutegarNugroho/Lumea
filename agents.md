@@ -1,5 +1,5 @@
-# AGENTS.md — AI Agent Knowledge Base
-> **Lumea (lumea-app)** | Versi: 1.0 | Bahasa: Bilingual (ID/EN)
+# AGENTS.md - AI Agent Knowledge Base
+> **Lumea (lumea-app)** | Versi: 2.0 | Bahasa: Bilingual (ID/EN)
 > Dokumen ini adalah sumber kebenaran tunggal (*single source of truth*) bagi semua AI Agent yang beroperasi di dalam proyek ini.
 
 ---
@@ -9,25 +9,26 @@
 ### Tech Stack
 | Layer | Technology |
 |-------|-----------|
-| Framework | Astro v6 hybrid + React 19 |
+| Framework | Astro v7 (`output: "static"`) + React 19 |
+| Bundler | Vite 8 / Rolldown (built into Astro v7) |
 | Styling | Tailwind CSS v4 (`@tailwindcss/vite` plugin) |
 | Animation | Framer Motion v12 |
 | Icons | lucide-react |
-| PDF | pdf-lib, jspdf + jspdf-autotable, pdfjs-dist |
-| Doc | docx, mammoth |
+| PDF | pdf-lib, jspdf + jspdf-autotable, pdfjs-dist (`6.5`, local worker `public/pdf.worker.min.mjs`) |
+| Doc | docx, docx-preview, mammoth, `@matbee/libreoffice-converter` WASM |
 | QR/Barcode | qrcode, bwip-js |
-| Image | html2canvas, imagetracerjs, browser-image-compression, tesseract.js |
-| AI/ML | @tensorflow/tfjs-core, @mediapipe/selfie_segmentation |
-| Drag & Drop | @dnd-kit/core, @dnd-kit/sortable |
-| Utils | clsx, tailwind-merge, dompurify, marked, xlsx |
+| Image | html2canvas, html-to-image, imagetracerjs, browser-image-compression, tesseract.js |
+| AI/ML | `@huggingface/transformers`, `@tensorflow/tfjs-core`, `@mediapipe/selfie_segmentation` |
+| Drag & Drop | `@dnd-kit/core`, `@dnd-kit/sortable` |
+| Security & Utils | dompurify (`3.5`), marked, fflate, prettier, clsx, tailwind-merge |
 | Toast | react-hot-toast |
-| Deployment | Vercel (`@astrojs/vercel`) |
+| Deployment | Vercel (`@astrojs/vercel` v12) |
 
 ### Commands
 | Perintah | Fungsi |
 |----------|--------|
 | `npm run dev` | Jalankan dev server (port 4321) |
-| `npm run build` | Build production ke `dist/` |
+| `npm run build` | Build production ke `dist/` dan `.vercel/output/static` |
 | `npm run preview` | Preview production build |
 | `npm test` | Jalankan test (vitest, jsdom) |
 | `npx astro check` | Type check + Astro integrity |
@@ -38,35 +39,39 @@
 ```
 src/
 ├── components/
-│   ├── tools/           # 26 React interactive tool components (.tsx)
+│   ├── tools/           # 37 file komponen React interaktif (.tsx) + test
 │   └── ui/              # Shared UI (Astro + React): CommandPalette, Dropzone,
 │                          ErrorBoundary, ToolCard, ThemeToggle, ToastProvider, etc.
 ├── layouts/             # BaseLayout.astro (shell) + ToolLayout.astro (tool wrapper)
 ├── lib/
 │   ├── hooks/           # useCopyToClipboard, useDownload
+│   ├── *Utils.ts        # Pure helper per tool + *.test.ts unit tests
 │   ├── i18n.ts          # useTranslations(), getLocaleFromPath(), getLocalizedPath()
 │   ├── routing.ts       # getI18nPaths(), getI18nContentPaths()
-│   ├── tools.ts         # Tool registry (ALL_TOOLS, ToolDefinition interface)
-│   ├── pdfUtils.ts      # PDF utility functions
+│   ├── tools.ts         # Tool registry (ALL_TOOLS, ToolDefinition interface - 36 tools)
+│   ├── docxToPdf.ts     # OOXML normalizer, DOM/print sanitizer, PDF exporter
+│   ├── libreOfficeWasm.ts # Loader & CacheStorage WASM LibreOffice
+│   ├── pdfCompressorHelper.ts # Stream optimizer & bounded zlib decompression
+│   ├── pdfUtils.ts      # PDF.js loader & renderer
 │   ├── recentTools.ts   # Recent tools state management
-│   ├── utils.ts         # General utility functions
-│   └── utils.test.ts    # Vitest unit tests
-├── locales/             # en.json, id.json, es.json (flat key-value)
+│   └── utils.ts         # General utility functions
+├── locales/             # en.json, id.json, es.json (1.134 keys per bahasa)
 ├── pages/
 │   ├── [...lang]/       # Catch-all locale routes
 │   │   ├── pdf/         # 12 PDF tool pages
-│   │   ├── image/       # 10 Image tool pages
+│   │   ├── image/       # 11 Image tool pages
 │   │   ├── text/        # 4 Text tool pages
-│   │   ├── dev/         # 8 Developer tool pages
+│   │   ├── dev/         # 9 Developer tool pages
 │   │   └── blog/        # Blog listing + catch-all slug
 │   ├── index.astro      # English homepage
 │   ├── id/index.astro   # Indonesian homepage
 │   └── es/index.astro   # Spanish homepage
 ├── content/
-│   └── guides/          # Markdown guides (34 tools × 3 locale = 102 files)
+│   └── guides/          # Markdown guides (36 tools x 3 locale = 108 files)
 ├── content.config.ts    # Zod-validated content collection schema
-└── styles/global.css    # Tailwind directives + custom styles
-public/                  # Static assets (images, audio, docs, videos)
+├── middleware.ts        # Security & COOP/COEP headers for dev/preview
+└── styles/global.css    # Tailwind directives + M3 tokens & custom styles
+public/                  # Static assets (pdf.worker.min.mjs, sw.js, wasm/, manifest)
 ```
 
 ### Routing & i18n
@@ -77,32 +82,32 @@ public/                  # Static assets (images, audio, docs, videos)
 - Breadcrumb-safe locale detection via `getLocaleFromPath()` in `src/lib/i18n.ts`
 
 ### Tool Registry
-Semua 30+ tools didefinisikan di `src/lib/tools.ts` dengan `{ id, title, description, href, category, icon }`. Tipe: `ToolDefinition` (LucideIcon, kategori `pdf`/`image`/`text`/`dev`).
+Semua 36 tools didefinisikan di `src/lib/tools.ts` dengan `{ id, title, description, href, category, icon, engine, isExternal? }`. Tipe: `ToolDefinition` (LucideIcon, kategori `pdf`/`image`/`text`/`dev`).
 
 | Kategori | Jumlah | Contoh |
 |----------|--------|--------|
 | PDF | 12 | Merge, Split, Rotate, Compress, Watermark, Word-to-PDF, dll. |
-| Image | 10 | Compress, Resize, Crop, QR, Barcode, OCR, Background Remover, dll. |
+| Image | 11 | Compress, Resize, Crop, QR, Barcode, OCR, Background Remover, Image-to-Base64, dll. |
 | Text | 4 | Word Counter, Case Converter, Lorem Ipsum, Markdown Editor |
-| Dev | 8 | JSON Formatter, Base64, UUID, Password Generator, Color Picker, dll. |
+| Dev | 9 | JSON Formatter, Base64, AES Crypto, UUID, Password Generator, Diff Checker, Color Picker, dll. |
 
-**Cara menambah tool baru:** add entry di `ALL_TOOLS` → create `.astro` page → add locale keys → optionally create React component.
+**Cara menambah tool baru:** add entry di `ALL_TOOLS` -> create `.astro` page -> add locale keys -> add guides in `src/content/guides/{en,id,es}/` -> create React component.
 
 ### Conventions
 - React interactive components use `client:only="react"` (never `client:load` or `client:idle`)
 - TypeScript dengan `astro/tsconfigs/strict` — `allowJs: true`, `resolveJsonModule: true`
-- CSS via Tailwind v4 utility classes + `@theme` custom fonts (`--font-outfit`, `--font-inter`)
+- CSS via Tailwind v4 utility classes + token M3 dan `@fontsource/plus-jakarta-sans`
 - Prettier: `semi: true`, `singleQuote: true`, `trailingComma: "es5"`, `printWidth: 100`, `prettier-plugin-astro`
 - ESLint: `typescript-eslint` recommended + `eslint-plugin-astro` + `eslint-plugin-react` (prop-types off) + `eslint-plugin-react-hooks`
-- `vite` overridden to `^6.0.0` in package.json overrides
-- `.astro/` (generated types), `dist/`, `node_modules/`, `.vercel/` are gitignored
-- **100% client-side** — all processing in browser, zero server uploads
+- `cross-spawn` di-override ke `^7.1.2` di `package.json`; `allowBuilds` dikelola di `pnpm-workspace.yaml`
+- `.astro/`, `dist/`, `node_modules/`, `.vercel/`, `anti-slop/`, `scratch/`, `*.log` di-gitignore
+- **Client-side first** — 32 tool berjalan 100% di browser tanpa server upload (4 konversi Office di `pages/[...lang]/pdf/` menampilkan delegasi eksternal iLovePDF)
 
 ### Testing
 - Vitest with jsdom environment, globals enabled
 - Test files: `src/**/*.{test,spec}.{js,ts,jsx,tsx}`
 - DOM APIs available (jsdom); mock `document`/`window` as needed
-- Currently 1 test file: `src/lib/utils.test.ts`
+- Currently 34 test suites (222 tests) covering tool engines, UI components, crypto, compression bounds, and sanitization
 - No integration/E2E test suite
 
 ### Verification Pipeline (CI order)
@@ -116,7 +121,7 @@ npm run format     # prettier --write . (no CI gate)
 
 ---
 
-## 🧭 INDEKS KNOWLEDGE ITEMS
+## INDEKS KNOWLEDGE ITEMS
 
 | ID | Kategori | Judul |
 |----|----------|-------|
@@ -180,7 +185,7 @@ Database columns      : snake_case     → created_at, product_name
 
 ### TypeScript (Project ini menggunakan TypeScript strict)
 ```typescript
-// ✅ WAJIB — Definisikan interface/type secara eksplisit
+// [OK] WAJIB — Definisikan interface/type secara eksplisit
 interface Product {
   id: string;
   name: string;
@@ -189,10 +194,10 @@ interface Product {
   createdAt: Date;
 }
 
-// ❌ DILARANG — any tanpa alasan yang sah
+// [NO] DILARANG — any tanpa alasan yang sah
 function process(data: any): any { ... }
 
-// ✅ BOLEH — unknown + type guard jika tipe memang tidak diketahui
+// [OK] BOLEH — unknown + type guard jika tipe memang tidak diketahui
 function process(data: unknown): Product {
   if (!isProduct(data)) throw new TypeError('Invalid product shape');
   return data;
@@ -232,7 +237,7 @@ function process(data: unknown): Product {
 **Aturan Komponen — React (Dumb + Smart):**
 
 ```typescript
-// ✅ Dumb Component (Presentational)
+// [OK] Dumb Component (Presentational)
 interface DropzoneProps {
   onDrop: (files: File[]) => void;
   accept?: Record<string, string[]>;
@@ -245,7 +250,7 @@ export function Dropzone({ onDrop, accept, maxSize, isLoading }: DropzoneProps) 
   // ...
 }
 
-// ✅ Smart Component (Container) — tahu tentang state & logic
+// [OK] Smart Component (Container) — tahu tentang state & logic
 export function ImageCompressor() {
   const [file, setFile] = useState<File | null>(null);
   const [compressing, setCompressing] = useState(false);
@@ -275,7 +280,7 @@ Lumea adalah **100% client-side**. Tidak ada backend API. Semua pemrosesan terja
 
 **Aturan Integrasi Antar-Komponen:**
 ```typescript
-// ✅ Custom Hook — Kelola async state untuk tool
+// [OK] Custom Hook — Kelola async state untuk tool
 export function usePdfProcessor() {
   const [state, setState] = useState<ProcessState>({ status: 'idle' });
 
@@ -318,11 +323,11 @@ export function usePdfProcessor() {
 
 **Root Cause Analysis Template:**
 ```
-🔴 GEJALA    : [Apa yang user lihat]
-🔍 LOKASI    : [File:baris yang relevan]
-💡 PENYEBAB  : [Mengapa ini terjadi secara teknis]
-🔧 SOLUSI    : [Perubahan minimal yang diperlukan]
-⚠️  RISIKO    : [Efek samping potensial jika ada]
+[GEJALA]   : [Apa yang user lihat]
+[LOKASI]   : [File:baris yang relevan]
+[PENYEBAB] : [Mengapa ini terjadi secara teknis]
+[SOLUSI]   : [Perubahan minimal yang diperlukan]
+[RISIKO]   : [Efek samping potensial jika ada]
 ```
 
 ### Feature Addition Protocol
@@ -339,12 +344,12 @@ export function usePdfProcessor() {
 ### Refactoring Protocol
 
 **Kontrak Refactoring — Harus dipenuhi semua:**
-- ✅ Behavior/output sistem identik 100% sebelum dan sesudah
-- ✅ Semua test yang ada masih lulus
-- ✅ Tidak ada komentar developer yang dihapus
-- ✅ Tidak ada `@ts-expect-error`, `eslint-disable`, atau `TODO` yang dihapus
-- ✅ Variabel "redundan" hanya dihapus setelah grep/search global membuktikannya tidak terpakai
-- ✅ Tampilkan diff sebelum/sesudah untuk setiap file yang diubah
+- [OK] Behavior/output sistem identik 100% sebelum dan sesudah
+- [OK] Semua test yang ada masih lulus
+- [OK] Tidak ada komentar developer yang dihapus
+- [OK] Tidak ada `@ts-expect-error`, `eslint-disable`, atau `TODO` yang dihapus
+- [OK] Variabel "redundan" hanya dihapus setelah grep/search global membuktikannya tidak terpakai
+- [OK] Tampilkan diff sebelum/sesudah untuk setiap file yang diubah
 
 ### Code Review & Security Audit Protocol
 
@@ -390,14 +395,14 @@ export function usePdfProcessor() {
 
 **Format Plan Mode:**
 ```
-📦 DEPENDENCY UPGRADE PLAN
-═══════════════════════════════════════════════════
-Package        │ Sekarang  │ Target    │ Breaking?
-───────────────┼───────────┼───────────┼──────────
-astro          │ 6.3.1     │ 7.0.0     │ YES — ...
-tailwindcss    │ 4.3.0     │ 4.4.0     │ NO
-═══════════════════════════════════════════════════
-⚠️  Estimasi effort: [N] jam
+DEPENDENCY UPGRADE PLAN
+===================================================
+Package        | Sekarang  | Target    | Breaking?
+---------------+-----------+-----------+----------
+astro          | 6.4.8     | 7.4.14    | YES — ...
+tailwindcss    | 4.3.3     | 4.3.5     | NO
+===================================================
+[WARN] Estimasi effort: [N] jam
 ```
 
 ---
@@ -409,7 +414,7 @@ tailwindcss    │ 4.3.0     │ 4.4.0     │ NO
 Agent **DILARANG KERAS** menghapus kode berikut tanpa instruksi eksplisit dari user:
 
 ```
-🔒 PROTECTED — TIDAK BOLEH DIHAPUS/DIMODIFIKASI TANPA IZIN:
+[LOCKED] PROTECTED — TIDAK BOLEH DIHAPUS/DIMODIFIKASI TANPA IZIN:
   • Astro config (astro.config.mjs) — i18n, adapter, integrations
   • ESLint config (eslint.config.mjs)
   • Prettier config (.prettierrc)
@@ -430,11 +435,11 @@ Agent **DILARANG KERAS** menghapus kode berikut tanpa instruksi eksplisit dari u
 Phantom Cleanup = menghapus/mengubah kode yang *terlihat* tidak relevan tapi sebenarnya penting.
 
 ```typescript
-// ❌ PHANTOM CLEANUP — Jangan hapus ini tanpa investigasi
+// [NO] PHANTOM CLEANUP — Jangan hapus ini tanpa investigasi
 const _unusedImport = require('./legacy-init'); // <-- Mungkin ada side-effect!
 const DEBUG_MODE = false; // <-- Mungkin dipakai di tempat lain via grep
 
-// ✅ Jika ragu, lakukan dulu:
+// [OK] Jika ragu, lakukan dulu:
 // grep -r "DEBUG_MODE" src/
 // Hanya hapus jika hasilnya 0 baris selain definisinya
 ```
@@ -446,9 +451,9 @@ const DEBUG_MODE = false; // <-- Mungkin dipakai di tempat lain via grep
 Sebelum menyentuh file, agent harus mengidentifikasi dan **mengunci** blok-blok berikut:
 
 ```
-✅ CARA MENANDAI BLOK YANG DIKUNCI:
+[OK] CARA MENANDAI BLOK YANG DIKUNCI:
 // ==================== LOCKED: [Nama Blok] ====================
-// ⚠️  JANGAN MODIFIKASI tanpa review eksplisit
+// [WARN] JANGAN MODIFIKASI tanpa review eksplisit
 // ... kode ...
 // ==================== END LOCKED =============================
 ```
@@ -579,7 +584,7 @@ Agent wajib berhenti dan meminta konfirmasi user ketika:
 
 ---
 
-## 📋 QUICK REFERENCE — Perintah Cepat untuk User
+## QUICK REFERENCE — Perintah Cepat untuk User
 
 | Perintah | Efek |
 |----------|------|

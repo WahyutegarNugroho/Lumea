@@ -154,14 +154,21 @@ const KEY_ALPHABET =
   'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_';
 
 /**
- * Generates a cryptographically random passphrase via Web Crypto API.
+ * Generates a cryptographically random passphrase via Web Crypto API
+ * using rejection sampling to avoid modulo bias.
  */
 export function generatePassphrase(length: number = 24): string {
   const safeLength = Math.max(12, Math.min(64, length));
-  const randomBytes = globalThis.crypto.getRandomValues(createOwnedBytes(safeLength));
+  const alphabetLen = KEY_ALPHABET.length;
+  const maxValidByte = Math.floor(256 / alphabetLen) * alphabetLen;
   let result = '';
-  for (let i = 0; i < safeLength; i++) {
-    result += KEY_ALPHABET[randomBytes[i] % KEY_ALPHABET.length];
+  while (result.length < safeLength) {
+    const batch = globalThis.crypto.getRandomValues(createOwnedBytes((safeLength - result.length) * 2));
+    for (let i = 0; i < batch.length && result.length < safeLength; i++) {
+      if (batch[i] < maxValidByte) {
+        result += KEY_ALPHABET[batch[i] % alphabetLen];
+      }
+    }
   }
   return result;
 }

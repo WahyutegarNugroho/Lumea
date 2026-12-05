@@ -9,6 +9,9 @@ import {
   getMarginInMm,
   fixRenderedDocxDom,
   normalizeDocxForFidelity,
+  sanitizeDocxRenderedHtml,
+  escapeHtmlText,
+  printDocxVector,
   DOCX_FIDELITY_STYLES_CSS
 } from '../../lib/docxToPdf';
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
@@ -640,6 +643,55 @@ describe('Word to PDF - LibreOffice WASM Integration', () => {
     expect(domContainer.querySelectorAll('.lumea-docx-col').length).toBe(2);
     const footers = Array.from(domContainer.querySelectorAll('footer')).map((f) => f.textContent?.trim());
     expect(footers).toEqual(['439 | Jurnal ESIT', '440 | Jurnal ESIT']);
+  });
+
+  it('sanitizes docx HTML output and sandboxes printDocxVector iframe against active markup', () => {
+    const dirtyHtml = `
+      <style>.docx-wrapper { color: #111; } @import url('https://evil.example/a.css');</style>
+      <section class="docx">
+        <svg><foreignObject><div onclick="window.__xss=1">Safe text</div></foreignObject></svg>
+        <img src="data:image/png;base64,iVBORw0KGgo=" onerror="window.__xss=2" />
+        <a href="javascript:void(0)">Link</a>
+        <script>window.__xss = 3;</script>
+      </section>
+    `;
+
+    const cleaned = sanitizeDocxRenderedHtml(dirtyHtml);
+    expect(cleaned).not.toContain('<script');
+    expect(cleaned).not.toContain('onclick');
+    expect(cleaned).not.toContain('onerror');
+    expect(cleaned).not.toContain('javascript:');
+    expect(cleaned).not.toContain('@import');
+    expect(cleaned).toContain('<style>');
+    expect(cleaned).toContain('<section class="docx">');
+    expect(cleaned).toContain('data:image/png;base64,iVBORw0KGgo=');
+    expect(cleaned).toContain('Safe text');
+
+    const escaped = escapeHtmlText('Doc "</title><script>');
+    expect(escaped).toBe('Doc &quot;&lt;/title&gt;&lt;script&gt;');
+
+    const container = document.createElement('div');
+    container.innerHTML = dirtyHtml;
+    printDocxVector(container, 'My</title><script>test');
+
+    const iframe = document.body.querySelector('iframe');
+    expect(iframe).not.toBeNull();
+    expect(iframe?.getAttribute('sandbox')).toBe('allow-modals allow-same-origin');
+    const iframeDoc = iframe?.contentWindow?.document;
+    expect(iframeDoc?.title).toBe('My</title><script>test');
+    expect(iframeDoc?.body.querySelector('script')).toBeNull();
+    expect(iframeDoc?.body.innerHTML).not.toContain('onerror');
+    expect(iframeDoc?.body.innerHTML).not.toContain('javascript:');
+    iframe?.remove();
+  });
+
+  it('rejects docx archives with excessive zip entries to guard against archive bombs', async () => {
+    const manyEntries: Record<string, Uint8Array> = {};
+    for (let i = 0; i < 2005; i++) {
+      manyEntries[`word/e${i}.txt`] = strToU8('x');
+    }
+    const zipBuffer = zipSync(manyEntries);
+    await expect(normalizeDocxForFidelity(zipBuffer.buffer)).rejects.toThrow('INVALID_DOCX_FILE');
   });
 });
 

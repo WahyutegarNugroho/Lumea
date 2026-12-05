@@ -284,7 +284,7 @@ function PdfToJpg({ lang = 'en' }: Props) {
                     className="w-full h-full object-contain p-1.5 transition-transform duration-200 group-hover:scale-[1.02]"
                     loading="lazy"
                   />
-                  <div className="absolute inset-0 bg-m3-scrim/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                  <div className="absolute inset-x-0 bottom-2 lg:inset-0 lg:bottom-0 lg:bg-m3-scrim/30 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                     <span className="px-3 py-1 rounded-full bg-m3-surface text-m3-on-surface text-xs font-semibold shadow-xs flex items-center gap-1.5">
                       <Eye size={13} />
                       {t('ui.preview_image')}
@@ -307,7 +307,7 @@ function PdfToJpg({ lang = 'en' }: Props) {
                     type="button"
                     onClick={() => downloadSinglePage(page)}
                     aria-label={`${t('ui.download_page')} ${page.pageNumber}`}
-                    className="tool-button-tonal min-w-[40px] min-h-[40px] p-2.5 rounded-xl flex items-center justify-center text-m3-on-secondary-container hover:bg-m3-primary hover:text-m3-on-primary transition-colors cursor-pointer"
+                    className="tool-button-tonal min-w-[44px] min-h-[44px] p-2.5 rounded-xl flex items-center justify-center text-m3-on-secondary-container hover:bg-m3-primary hover:text-m3-on-primary transition-colors cursor-pointer"
                     title={t('ui.download_page')}
                   >
                     <Download size={16} />

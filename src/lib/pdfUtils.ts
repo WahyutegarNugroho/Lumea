@@ -5,11 +5,7 @@ let pdfjsInstance: Promise<PdfJsLib> | null = null;
 export async function loadPdfjs(): Promise<PdfJsLib> {
   if (!pdfjsInstance) {
     pdfjsInstance = (import('pdfjs-dist') as unknown as Promise<PdfJsLib>).then((lib) => {
-      if (typeof window !== 'undefined') {
-        lib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
-      } else {
-        lib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${lib.version}/build/pdf.worker.min.mjs`;
-      }
+      lib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
       return lib;
     });
   }

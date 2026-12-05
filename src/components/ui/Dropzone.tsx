@@ -1,6 +1,9 @@
 import React, { useCallback } from 'react';
 import { Upload, FileText } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useTranslations } from '../../lib/i18n';
+
+const DEFAULT_MAX_DROPZONE_BYTES = 200 * 1024 * 1024;
 
 interface DropzoneProps {
   onFilesSelected: (files: File[]) => void;
@@ -8,6 +11,7 @@ interface DropzoneProps {
   multiple?: boolean;
   lang?: string;
   badges?: string[];
+  maxSizeBytes?: number;
 }
 
 export const Dropzone: React.FC<DropzoneProps> = ({
@@ -16,6 +20,7 @@ export const Dropzone: React.FC<DropzoneProps> = ({
   multiple = false,
   lang = 'en',
   badges,
+  maxSizeBytes = DEFAULT_MAX_DROPZONE_BYTES,
 }) => {
   const t = useTranslations(lang);
 
@@ -23,21 +28,41 @@ export const Dropzone: React.FC<DropzoneProps> = ({
   const privacyNote =
     t('ui.privacy_note') || 'Your files are processed locally and never uploaded.';
 
+  const filterOversizedFiles = useCallback(
+    (incoming: File[]): File[] => {
+      const valid = incoming.filter((f) => f.size <= maxSizeBytes);
+      if (valid.length < incoming.length) {
+        const maxMb = Math.round(maxSizeBytes / (1024 * 1024));
+        toast.error(
+          lang === 'id'
+            ? `Ukuran file melebihi batas maksimal ${maxMb} MB.`
+            : lang === 'es'
+              ? `El tamaño del archivo supera el límite máximo de ${maxMb} MB.`
+              : `File size exceeds the ${maxMb} MB browser safety limit.`
+        );
+      }
+      return valid;
+    },
+    [lang, maxSizeBytes]
+  );
+
   const onDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
-      const files = Array.from(e.dataTransfer.files);
+      const files = filterOversizedFiles(Array.from(e.dataTransfer.files));
       if (files.length > 0) {
         onFilesSelected(multiple ? files : [files[0]]);
       }
     },
-    [onFilesSelected, multiple]
+    [filterOversizedFiles, onFilesSelected, multiple]
   );
 
   const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      const files = Array.from(e.target.files);
-      onFilesSelected(multiple ? files : [files[0]]);
+      const files = filterOversizedFiles(Array.from(e.target.files));
+      if (files.length > 0) {
+        onFilesSelected(multiple ? files : [files[0]]);
+      }
     }
   };
 

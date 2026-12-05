@@ -1276,7 +1276,7 @@ function PdfWatermark({ lang = 'en' }: Props) {
                       {t('ui.position_grid')}
                     </span>
                     <div
-                      className="grid grid-cols-3 gap-1.5 w-40 aspect-square p-1.5 bg-m3-surface-high rounded-2xl"
+                      className="grid grid-cols-3 gap-1.5 w-44 aspect-square p-2 bg-m3-surface-high rounded-2xl"
                       role="radiogroup"
                       aria-labelledby="pos-grid-label"
                     >
@@ -1360,7 +1360,7 @@ function PdfWatermark({ lang = 'en' }: Props) {
                       type="button"
                       aria-pressed={rotation === deg}
                       onClick={() => setRotation(deg)}
-                      className={`min-h-[36px] px-2 py-1 text-xs font-mono font-semibold rounded-full cursor-pointer transition-colors text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${rotation === deg
+                      className={`min-h-[44px] sm:min-h-[38px] px-2 py-1 text-xs font-mono font-semibold rounded-full cursor-pointer transition-colors text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${rotation === deg
                         ? 'bg-m3-secondary-container text-m3-on-secondary-container'
                         : 'bg-m3-surface-high hover:bg-m3-secondary-container text-m3-on-surface-variant hover:text-m3-on-secondary-container'
                         }`}

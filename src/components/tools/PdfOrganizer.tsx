@@ -193,9 +193,9 @@ function PageCard({
             e.stopPropagation();
             onToggleSelect(page.id);
           }}
-          className={`absolute top-2 left-2 w-7 h-7 sm:w-6 sm:h-6 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-xs ${isSelected
+          className={`absolute top-2 left-2 w-11 h-11 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-all cursor-pointer shadow-xs ${isSelected
               ? 'bg-m3-primary text-m3-on-primary'
-              : 'bg-m3-surface-lowest/90 text-m3-on-surface-variant border border-m3-outline-variant opacity-85 group-hover:opacity-100'
+              : 'bg-m3-surface-lowest/90 text-m3-on-surface-variant border border-m3-outline-variant opacity-90 lg:opacity-85 lg:group-hover:opacity-100'
             }`}
           title={isSelected ? t('ui.deselect_all') : t('ui.select_all')}
           aria-label={`Select page ${index + 1}`}
@@ -210,7 +210,7 @@ function PageCard({
             e.stopPropagation();
             onQuickLook(page, index);
           }}
-          className="absolute top-2 right-2 w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-m3-inverse-surface/85 sm:bg-m3-inverse-surface text-m3-inverse-on-surface flex items-center justify-center opacity-85 sm:opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-xs"
+          className="absolute top-2 right-2 w-11 h-11 sm:w-7 sm:h-7 rounded-full bg-m3-inverse-surface/90 lg:bg-m3-inverse-surface text-m3-inverse-on-surface flex items-center justify-center opacity-90 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity cursor-pointer shadow-xs"
           title={t('ui.quick_look')}
           aria-label={`${t('ui.quick_look')} ${pageLabel}`}
         >
@@ -242,7 +242,7 @@ function PageCard({
           <button
             type="button"
             onClick={() => onOpenMoveTo(page, index)}
-            className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center rounded-full text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-high transition-colors cursor-pointer"
+            className="w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-m3-on-surface-variant hover:text-m3-on-surface hover:bg-m3-surface-high transition-colors cursor-pointer"
             title={t('ui.move_to_position')}
             aria-label={`${t('ui.move_to_position')} ${index + 1}`}
           >
@@ -253,7 +253,7 @@ function PageCard({
           <button
             type="button"
             onClick={() => onDelete(page.id)}
-            className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center rounded-full text-m3-error hover:bg-m3-error-container hover:text-m3-on-error-container transition-colors cursor-pointer"
+            className="w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-m3-error hover:bg-m3-error-container hover:text-m3-on-error-container transition-colors cursor-pointer"
             aria-label={`${t('ui.remove_file')} ${pageLabel}`}
             title={t('ui.remove_file')}
           >
@@ -269,7 +269,7 @@ function PageCard({
             type="button"
             onClick={() => onMove(index, index - 1)}
             disabled={index === 0}
-            className="min-h-[34px] sm:min-h-[30px] flex items-center justify-center rounded-full bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+            className="min-h-[44px] sm:min-h-[34px] flex items-center justify-center rounded-full bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
             aria-label={`Move ${pageLabel} left`}
             title="Move left"
           >
@@ -279,7 +279,7 @@ function PageCard({
           <button
             type="button"
             onClick={() => onRotate(page.id)}
-            className="min-h-[34px] sm:min-h-[30px] flex items-center justify-center rounded-full bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors cursor-pointer"
+            className="min-h-[44px] sm:min-h-[34px] flex items-center justify-center rounded-full bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors cursor-pointer"
             aria-label={`Rotate ${pageLabel} 90 degrees clockwise`}
             title="Rotate 90°"
           >
@@ -290,7 +290,7 @@ function PageCard({
             type="button"
             onClick={() => onMove(index, index + 1)}
             disabled={index === total - 1}
-            className="min-h-[34px] sm:min-h-[30px] flex items-center justify-center rounded-full bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+            className="min-h-[44px] sm:min-h-[34px] flex items-center justify-center rounded-full bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-high hover:text-m3-on-surface transition-colors disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
             aria-label={`Move ${pageLabel} right`}
             title="Move right"
           >

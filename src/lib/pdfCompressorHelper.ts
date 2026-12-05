@@ -7,7 +7,46 @@ import {
   PDFRef,
   PDFNumber,
 } from 'pdf-lib';
-import { unzlibSync } from 'fflate';
+import { Unzlib } from 'fflate';
+
+const MAX_PDF_IMAGE_DIMENSION = 16384;
+const MAX_PDF_COMPRESSED_STREAM_BYTES = 32 * 1024 * 1024;
+const MAX_PDF_UNCOMPRESSED_STREAM_BYTES = 100 * 1024 * 1024;
+
+function safeUnzlibRaster(streamContents: Uint8Array, maxOutputBytes: number): Uint8Array | null {
+  if (
+    streamContents.byteLength === 0 ||
+    streamContents.byteLength > MAX_PDF_COMPRESSED_STREAM_BYTES ||
+    maxOutputBytes <= 0 ||
+    maxOutputBytes > MAX_PDF_UNCOMPRESSED_STREAM_BYTES
+  ) {
+    return null;
+  }
+
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    const inflater = new Unzlib((chunk) => {
+      totalBytes += chunk.byteLength;
+      if (totalBytes > maxOutputBytes) {
+        throw new Error('ZLIB_LIMIT_EXCEEDED');
+      }
+      chunks.push(chunk);
+    });
+    inflater.push(streamContents, true);
+
+    const result = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      result.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return result;
+  } catch {
+    return null;
+  }
+}
 
 export type CompressionLevel = 'low' | 'medium' | 'high';
 
@@ -541,13 +580,16 @@ export async function compressPdfDocument(
         const width = getDictNumber(task.stream.dict, 'Width');
         const height = getDictNumber(task.stream.dict, 'Height');
 
-        if (width && height) {
-          let unzipped: Uint8Array | null = null;
-          try {
-            unzipped = unzlibSync(streamContents);
-          } catch {
-            unzipped = null;
-          }
+        if (
+          width &&
+          height &&
+          width > 0 &&
+          height > 0 &&
+          width <= MAX_PDF_IMAGE_DIMENSION &&
+          height <= MAX_PDF_IMAGE_DIMENSION
+        ) {
+          const expectedMaxBytes = (width * 3 + 1) * height;
+          let unzipped = safeUnzlibRaster(streamContents, expectedMaxBytes);
 
           if (unzipped) {
             let channels: 1 | 3 | null = null;

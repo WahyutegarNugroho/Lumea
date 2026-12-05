@@ -892,7 +892,7 @@ function BackgroundRemover({ lang = 'en' }: Props) {
                 {t('ui.bg_backdrop_label')}
               </span>
               <div
-                className="grid grid-cols-4 gap-1.5 bg-m3-surface-low p-1 rounded-2xl"
+                className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-m3-surface-low p-1 rounded-2xl"
                 role="group"
                 aria-labelledby="bg-backdrop-style-label"
               >
@@ -944,7 +944,7 @@ function BackgroundRemover({ lang = 'en' }: Props) {
                       />
                     ))}
                   </div>
-                  <label className="min-h-[36px] flex items-center gap-2 text-xs font-semibold text-m3-on-surface-variant cursor-pointer">
+                  <label className="min-h-[44px] sm:min-h-[36px] flex items-center gap-2 text-xs font-semibold text-m3-on-surface-variant cursor-pointer">
                     <span>{t('ui.bg_custom_color')}</span>
                     <input
                       type="color"

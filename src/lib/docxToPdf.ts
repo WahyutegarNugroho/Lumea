@@ -37,14 +37,148 @@ export const DEFAULT_CONVERSION_OPTIONS: ConversionOptions = {
   includePageNumbers: true
 };
 
+const MAX_DOCX_COMPRESSED_BYTES = 50 * 1024 * 1024;
+const MAX_DOCX_UNCOMPRESSED_BYTES = 150 * 1024 * 1024;
+const MAX_DOCX_ENTRIES = 2000;
+
+const DANGEROUS_DOCX_SELECTOR =
+  'script, iframe, frame, frameset, object, embed, applet, base, meta, link';
+const DOCX_URI_ATTRIBUTES = ['href', 'src', 'xlink:href', 'action', 'formaction'] as const;
+
+/**
+ * Escapes HTML special characters for safe interpolation in text or title nodes.
+ */
+export function escapeHtmlText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isUnsafeDocxUri(rawUri: string, tagName: string): boolean {
+  let normalized = '';
+  for (let i = 0; i < rawUri.length; i++) {
+    const code = rawUri.charCodeAt(i);
+    if (code > 32 && code !== 127) {
+      normalized += rawUri[i].toLowerCase();
+    }
+  }
+  if (
+    normalized.startsWith('javascript:') ||
+    normalized.startsWith('vbscript:')
+  ) {
+    return true;
+  }
+  if (normalized.startsWith('data:')) {
+    const isImageTag = tagName === 'img' || tagName === 'image';
+    return !(isImageTag && normalized.startsWith('data:image/') && !normalized.startsWith('data:image/svg+xml'));
+  }
+  return false;
+}
+
+/**
+ * Strips active scripts, event handlers, dangerous URIs, and external CSS imports
+ * from DOM nodes rendered by docx-preview before attaching or printing.
+ */
+function sanitizeDocxDomElement(root: HTMLElement): void {
+  root.querySelectorAll(DANGEROUS_DOCX_SELECTOR).forEach((el) => el.remove());
+
+  root.querySelectorAll('style').forEach((styleEl) => {
+    const cssText = styleEl.textContent || '';
+    const cleanedCss = cssText
+      .replace(/<\/style/gi, '<\\/style')
+      .replace(/@import\b[^;]*(;|$)/gi, '')
+      .replace(/expression\s*\(/gi, 'invalid(')
+      .replace(/url\(\s*(['"]?)\s*(?:https?:|javascript:|vbscript:)/gi, 'url($1about:invalid');
+    if (cleanedCss !== cssText) {
+      styleEl.textContent = cleanedCss;
+    }
+  });
+
+  const allElements = root.querySelectorAll('*');
+  for (const el of Array.from(allElements)) {
+    const tag = el.tagName.toLowerCase();
+    for (const attr of Array.from(el.attributes)) {
+      const attrName = attr.name.toLowerCase();
+      if (attrName.startsWith('on') || attrName === 'srcdoc') {
+        el.removeAttribute(attr.name);
+        continue;
+      }
+      if ((DOCX_URI_ATTRIBUTES as readonly string[]).includes(attrName)) {
+        if (isUnsafeDocxUri(attr.value, tag)) {
+          el.removeAttribute(attr.name);
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Sanitizes serialized docx-preview HTML strings while retaining inline layout styles
+ * and SVG/foreignObject nodes required for vector diagram fidelity.
+ */
+export function sanitizeDocxRenderedHtml(dirtyHtml: string): string {
+  if (typeof DOMPurify?.sanitize !== 'function') {
+    return escapeHtmlText(dirtyHtml);
+  }
+  const cleanHtml = DOMPurify.sanitize(dirtyHtml, {
+    FORCE_BODY: true,
+    ADD_TAGS: ['style', 'foreignObject'],
+    HTML_INTEGRATION_POINTS: { foreignobject: true },
+    FORBID_TAGS: ['script', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'base', 'meta', 'link', 'form', 'input', 'button', 'textarea', 'select'],
+    FORBID_ATTR: ['srcdoc'],
+  });
+  if (typeof document === 'undefined') {
+    return cleanHtml;
+  }
+  const wrapper = document.createElement('div');
+  wrapper.innerHTML = cleanHtml;
+  sanitizeDocxDomElement(wrapper);
+  return wrapper.innerHTML;
+}
+
+/**
+ * Unzips a DOCX buffer with strict entry count and compressed/uncompressed byte caps
+ * to prevent client-side ZIP-bomb memory exhaustion.
+ */
+async function safeUnzipDocx(u8: Uint8Array): Promise<Record<string, Uint8Array>> {
+  if (u8.byteLength > MAX_DOCX_COMPRESSED_BYTES) {
+    throw new Error('INVALID_DOCX_FILE');
+  }
+  const { unzipSync } = await import('fflate');
+  let entryCount = 0;
+  let declaredTotal = 0;
+  const unzipped = unzipSync(u8, {
+    filter(file) {
+      entryCount += 1;
+      declaredTotal += file.originalSize || 0;
+      if (entryCount > MAX_DOCX_ENTRIES || declaredTotal > MAX_DOCX_UNCOMPRESSED_BYTES) {
+        throw new Error('INVALID_DOCX_FILE');
+      }
+      return true;
+    }
+  });
+
+  let actualTotal = 0;
+  for (const entryBytes of Object.values(unzipped)) {
+    actualTotal += entryBytes.byteLength;
+    if (actualTotal > MAX_DOCX_UNCOMPRESSED_BYTES) {
+      throw new Error('INVALID_DOCX_FILE');
+    }
+  }
+  return unzipped;
+}
+
 /**
  * Fallback parser using fflate and native DOMParser to parse word/document.xml directly.
  * Handles headings, paragraphs, bold/italic/underline/strike runs, tables, and embedded images.
  */
 async function parseDocxViaOoxmlFallback(arrayBuffer: ArrayBuffer): Promise<{ html: string; messages: string[] }> {
-  const { unzipSync, strFromU8 } = await import('fflate');
+  const { strFromU8 } = await import('fflate');
   const u8 = new Uint8Array(arrayBuffer);
-  const unzipped = unzipSync(u8);
+  const unzipped = await safeUnzipDocx(u8);
 
   let docXmlEntry = unzipped['word/document.xml'];
   if (!docXmlEntry) {
@@ -253,7 +387,7 @@ export function validateDocxFile(data: ArrayBuffer | Uint8Array): ArrayBuffer {
     ? data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)
     : data;
 
-  if (arrayBuffer.byteLength < 4) {
+  if (arrayBuffer.byteLength < 4 || arrayBuffer.byteLength > MAX_DOCX_COMPRESSED_BYTES) {
     throw new Error('INVALID_DOCX_FILE');
   }
 
@@ -315,9 +449,9 @@ function convertVmlPathToSvgD(vmlPath: string): string {
 export async function normalizeDocxForFidelity(
   data: ArrayBuffer | Uint8Array
 ): Promise<ArrayBuffer> {
-  const { unzipSync, zipSync, strFromU8, strToU8 } = await import('fflate');
+  const { zipSync, strFromU8, strToU8 } = await import('fflate');
   const u8 = data instanceof Uint8Array ? data : new Uint8Array(data);
-  const unzipped = unzipSync(u8);
+  const unzipped = await safeUnzipDocx(u8);
 
   let modified = false;
 
@@ -885,8 +1019,6 @@ export async function normalizeDocxForFidelity(
  * Shared fidelity CSS enhancing font metric fallbacks, paragraph justify spacing, and table bounds.
  */
 export const DOCX_FIDELITY_STYLES_CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400..700;1,400..700&family=Caladea:ital,wght@0,400;0,700;1,400;1,700&family=Carlito:ital,wght@0,400;0,700;1,400;1,700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap');
-
   @font-face {
     font-family: 'Times New Roman';
     src: local('Times New Roman'), local('Tinos'), local('Liberation Serif'), local('Nimbus Roman');
@@ -1820,6 +1952,9 @@ export async function renderDocxToContainer(
     useBase64URL: true
   });
 
+  // Sanitize rendered docx-preview output before running DOM layout adjustments
+  sanitizeDocxDomElement(container);
+
   // Apply DOM alignment and full-page scan corrections
   fixRenderedDocxDom(container);
 
@@ -1911,10 +2046,10 @@ export async function parseDocxToHtml(
     rawHtml = '<p><em>(Dokumen tidak memiliki teks yang dapat diekstrak)</em></p>';
   }
 
-  // Sanitize via DOMPurify to prevent XSS
-  const sanitized = typeof DOMPurify.sanitize === 'function' 
-    ? DOMPurify.sanitize(rawHtml) 
-    : rawHtml;
+  // Sanitize via DOMPurify to prevent XSS (fail-closed if unavailable)
+  const sanitized = typeof DOMPurify?.sanitize === 'function'
+    ? DOMPurify.sanitize(rawHtml)
+    : escapeHtmlText(rawHtml);
 
   return { html: sanitized, messages };
 }
@@ -2221,7 +2356,7 @@ export async function renderDocxPagesToPdfBlob(
     offscreenContainer.style.transform = 'none';
     offscreenContainer.style.background = '#ffffff';
     offscreenContainer.className = 'word-docx-high-fidelity-wrapper';
-    offscreenContainer.innerHTML = containerEl.innerHTML;
+    offscreenContainer.innerHTML = sanitizeDocxRenderedHtml(containerEl.innerHTML);
     document.body.appendChild(offscreenContainer);
     fixRenderedDocxDom(offscreenContainer);
   }
@@ -2470,6 +2605,8 @@ export function printDocxVector(containerEl: HTMLElement, documentTitle: string 
   const safeHeightPt = Number((heightPt - 0.5).toFixed(2));
 
   const iframe = document.createElement('iframe');
+  // Disallow script execution inside the print iframe while allowing same-origin DOM write and print modal
+  iframe.setAttribute('sandbox', 'allow-modals allow-same-origin');
   iframe.style.position = 'fixed';
   iframe.style.left = '-99999px';
   iframe.style.top = '0';
@@ -2482,10 +2619,28 @@ export function printDocxVector(containerEl: HTMLElement, documentTitle: string 
   const doc = iframe.contentWindow?.document;
   if (!doc) return;
 
-  // Collect all styles from parent head (docx-preview styles, fonts, etc.)
+  // Collect safe inline <style> blocks and same-origin stylesheets from parent head
   const headStyles = Array.from(document.querySelectorAll('head style, head link[rel="stylesheet"]'))
-    .map(el => el.outerHTML)
+    .map((el) => {
+      if (el.tagName.toLowerCase() === 'style') {
+        const safeCss = (el.textContent || '').replace(/<\/style/gi, '<\\/style');
+        return `<style>${safeCss}</style>`;
+      }
+      const href = el.getAttribute('href');
+      if (!href) return '';
+      try {
+        const resolved = new URL(href, window.location.href);
+        if (resolved.origin !== window.location.origin) return '';
+        return `<link rel="stylesheet" href="${escapeHtmlText(resolved.pathname + resolved.search)}" />`;
+      } catch {
+        return '';
+      }
+    })
+    .filter(Boolean)
     .join('\n');
+
+  const safeDocumentTitle = escapeHtmlText(documentTitle);
+  const sanitizedContainerHtml = sanitizeDocxRenderedHtml(containerEl.innerHTML);
 
   doc.open();
   doc.write(`
@@ -2493,7 +2648,7 @@ export function printDocxVector(containerEl: HTMLElement, documentTitle: string 
     <html>
       <head>
         <meta charset="utf-8" />
-        <title>${documentTitle}</title>
+        <title>${safeDocumentTitle}</title>
         ${headStyles}
         <style>
           ${DOCX_FIDELITY_STYLES_CSS}
@@ -2577,7 +2732,7 @@ export function printDocxVector(containerEl: HTMLElement, documentTitle: string 
       </head>
       <body>
         <div class="docx-wrapper">
-          ${containerEl.innerHTML}
+          ${sanitizedContainerHtml}
         </div>
       </body>
     </html>

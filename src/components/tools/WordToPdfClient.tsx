@@ -584,7 +584,7 @@ function WordToPdf({ lang = 'en' }: Props) {
                 type="button"
                 onClick={handleReset}
                 disabled={converting || renderingDocx || libreOfficeLoading}
-                className="tool-button-secondary min-h-[40px] px-4 py-2 text-xs font-semibold"
+                className="tool-button-secondary min-h-[44px] px-4 py-2 text-xs font-semibold"
               >
                 <RotateCcw size={14} />
                 <span>{t('word_to_pdf.reset')}</span>
@@ -594,7 +594,7 @@ function WordToPdf({ lang = 'en' }: Props) {
                 type="button"
                 onClick={handleConvertLibreOffice}
                 disabled={converting || renderingDocx || libreOfficeLoading}
-                className="min-h-[40px] px-4 py-2 text-xs font-bold rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container hover:brightness-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] px-4 py-2 text-xs font-bold rounded-full bg-m3-tertiary-container text-m3-on-tertiary-container hover:brightness-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 title={t('word_to_pdf.engine_libreoffice_desc')}
               >
                 <Cpu size={15} />
@@ -614,7 +614,7 @@ function WordToPdf({ lang = 'en' }: Props) {
                     type="button"
                     onClick={handlePrintVector}
                     disabled={converting || renderingDocx || libreOfficeLoading}
-                    className="tool-button-tonal min-h-[40px] px-4 py-2 text-xs font-semibold"
+                    className="tool-button-tonal min-h-[44px] px-4 py-2 text-xs font-semibold"
                     title={t('word_to_pdf.print_vector_desc')}
                   >
                     <Printer size={15} />
@@ -625,7 +625,7 @@ function WordToPdf({ lang = 'en' }: Props) {
                     type="button"
                     onClick={handleConvertAndDownload}
                     disabled={converting || renderingDocx || libreOfficeLoading}
-                    className="tool-button-primary min-h-[40px] px-4 py-2 text-xs font-bold"
+                    className="tool-button-primary min-h-[44px] px-4 py-2 text-xs font-bold"
                   >
                     <Download size={14} />
                     <span>
@@ -723,7 +723,7 @@ function WordToPdf({ lang = 'en' }: Props) {
               role="tab"
               aria-selected={mobileTab === 'preview'}
               onClick={() => setMobileTab('preview')}
-              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+              className={`flex-1 min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                 mobileTab === 'preview'
                   ? 'bg-m3-primary text-m3-on-primary shadow-xs'
                   : 'text-m3-on-surface-variant hover:text-m3-on-surface'
@@ -737,7 +737,7 @@ function WordToPdf({ lang = 'en' }: Props) {
               role="tab"
               aria-selected={mobileTab === 'settings'}
               onClick={() => setMobileTab('settings')}
-              className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+              className={`flex-1 min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                 mobileTab === 'settings'
                   ? 'bg-m3-primary text-m3-on-primary shadow-xs'
                   : 'text-m3-on-surface-variant hover:text-m3-on-surface'

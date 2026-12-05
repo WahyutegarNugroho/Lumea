@@ -36,7 +36,7 @@ const panelPositionClasses =
     data-lang-btn
     class:list={[
       'flex items-center justify-center gap-1 bg-m3-surface-high/70 hover:bg-m3-surface-highest text-m3-on-surface-variant hover:text-m3-on-surface rounded-full text-xs font-semibold transition-colors duration-200 ease-m3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer',
-      placement === 'rail' ? 'h-10 px-3 min-w-[44px]' : 'h-10 px-3.5 min-w-[44px]',
+      placement === 'rail' ? 'h-10 px-3 min-w-[44px]' : 'min-h-[44px] h-11 sm:h-10 px-3.5 min-w-[44px]',
     ]}
     aria-expanded="false"
     aria-haspopup="true"
@@ -61,7 +61,7 @@ const panelPositionClasses =
       return (
         <a
           href={targetPath}
-          class={`flex items-center justify-between mx-1.5 px-3.5 py-2.5 min-h-[40px] rounded-full text-xs whitespace-nowrap transition-colors duration-150 ${
+          class={`flex items-center justify-between mx-1.5 px-3.5 py-2.5 min-h-[44px] rounded-full text-xs whitespace-nowrap transition-colors duration-150 ${
             isSelected
               ? 'bg-m3-secondary-container text-m3-on-secondary-container font-bold'
               : 'text-m3-on-surface-variant hover:bg-m3-surface-highest hover:text-m3-on-surface font-medium'

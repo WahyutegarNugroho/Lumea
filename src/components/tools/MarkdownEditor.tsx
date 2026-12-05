@@ -103,13 +103,10 @@ function MarkdownEditor({ lang = 'en' }: Props) {
 
   const resolvedTab = !isDesktop && activeTab === 'split' ? 'editor' : activeTab;
 
-  const { rawHtml, sanitizedHtml } = useMemo(() => {
-    if (!markdown.trim()) return { rawHtml: '', sanitizedHtml: '' };
+  const sanitizedHtml = useMemo(() => {
+    if (!markdown.trim()) return '';
     const parsed = marked.parse(markdown, { async: false }) as string;
-    return {
-      rawHtml: parsed,
-      sanitizedHtml: DOMPurify.sanitize(parsed),
-    };
+    return DOMPurify.sanitize(parsed);
   }, [markdown]);
 
   const stats = useMemo(() => analyzeText(markdown), [markdown]);
@@ -129,8 +126,8 @@ function MarkdownEditor({ lang = 'en' }: Props) {
   };
 
   const handleCopyHtml = async () => {
-    if (!hasContent || !rawHtml) return;
-    await copy(rawHtml);
+    if (!hasContent || !sanitizedHtml) return;
+    await copy(sanitizedHtml);
     toast.success(label('ui.copied'));
   };
 

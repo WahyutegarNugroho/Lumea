@@ -424,12 +424,12 @@ const pageCopy = {
 					</div>
 				</div>
 
-				<div class="flex items-center gap-2.5 shrink-0">
+				<div class="flex flex-wrap items-center gap-2.5 shrink-0">
 					<!-- Button: Browse all 34 utilities (shown only in overview mode) -->
 					<button
 						type="button"
 						id="show-all-tools-btn"
-						class="px-3.5 py-1.5 min-h-[32px] rounded-full bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-96 dark:hover:brightness-110 text-xs font-semibold transition-all duration-200 ease-m3 cursor-pointer"
+						class="px-4 py-2 min-h-[44px] sm:min-h-[36px] rounded-full bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-96 dark:hover:brightness-110 text-xs font-semibold transition-all duration-200 ease-m3 cursor-pointer"
 					>
 						{pageCopy.browseAllBtn}
 					</button>
@@ -441,7 +441,7 @@ const pageCopy = {
 						<button
 							type="button"
 							id="view-grid-btn"
-							class="w-8 h-7 min-w-[32px] flex items-center justify-center rounded-full transition-all duration-200 ease-m3 bg-m3-secondary-container text-m3-on-secondary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer"
+							class="w-11 h-11 sm:w-9 sm:h-8 min-w-[44px] sm:min-w-[36px] flex items-center justify-center rounded-full transition-all duration-200 ease-m3 bg-m3-secondary-container text-m3-on-secondary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer"
 							title={t('view.grid')}
 							aria-label={t('view.grid')}
 							aria-pressed="true"
@@ -451,7 +451,7 @@ const pageCopy = {
 						<button
 							type="button"
 							id="view-table-btn"
-							class="w-8 h-7 min-w-[32px] flex items-center justify-center rounded-full transition-all duration-200 ease-m3 text-m3-on-surface-variant hover:text-m3-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer"
+							class="w-11 h-11 sm:w-9 sm:h-8 min-w-[44px] sm:min-w-[36px] flex items-center justify-center rounded-full transition-all duration-200 ease-m3 text-m3-on-surface-variant hover:text-m3-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary cursor-pointer"
 							title={t('view.table')}
 							aria-label={t('view.table')}
 							aria-pressed="false"
@@ -860,30 +860,41 @@ const pageCopy = {
 				.filter((tool: ToolDefinition | undefined): tool is ToolDefinition => tool != null)
 				.slice(0, 3);
 
-			grid.innerHTML = recentTools
-				.map((tool: ToolDefinition, idx: number) => {
-					const currentLang = grid.dataset.lang || 'en';
-					const href = currentLang === 'en' ? tool.href : `/${currentLang}${tool.href}`;
-					const isHighlight = idx === 0;
-					const cardTone = isHighlight
-						? 'bg-m3-primary-container/55 hover:bg-m3-primary-container/80'
-						: 'bg-m3-surface-low hover:bg-m3-surface-container';
-					return `
-						<a href="${href}" class="group relative block p-5 rounded-[24px] transition-colors duration-200 ease-m3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${cardTone}">
-							<div class="flex items-center justify-between mb-2.5">
-								<span class="text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-m3-surface-container text-m3-on-surface-variant">
-									${tool.engine || 'Local API'}
-								</span>
-								<span class="text-[11px] text-m3-on-surface-variant font-semibold">
-									${grid.dataset.label || 'Recent'}
-								</span>
-							</div>
-							<h3 class="text-base font-bold text-m3-on-surface mb-1 font-outfit truncate">${tData['tool.' + tool.id + '.title'] || tool.title}</h3>
-							<p class="text-m3-on-surface-variant text-sm leading-relaxed line-clamp-2">${tData['tool.' + tool.id + '.desc'] || tool.description}</p>
-						</a>
-					`;
-				})
-				.join('');
+			const currentLang = grid.dataset.lang || 'en';
+			const fragment = document.createDocumentFragment();
+			recentTools.forEach((tool: ToolDefinition, idx: number) => {
+				const href = currentLang === 'en' ? tool.href : `/${currentLang}${tool.href}`;
+				const isHighlight = idx === 0;
+				const cardTone = isHighlight
+					? 'bg-m3-primary-container/55 hover:bg-m3-primary-container/80'
+					: 'bg-m3-surface-low hover:bg-m3-surface-container';
+
+				const card = document.createElement('a');
+				card.href = href;
+				card.className = `group relative block p-5 rounded-[24px] transition-colors duration-200 ease-m3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary ${cardTone}`;
+
+				const header = document.createElement('div');
+				header.className = 'flex items-center justify-between mb-2.5';
+				const engineBadge = document.createElement('span');
+				engineBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-m3-surface-container text-m3-on-surface-variant';
+				engineBadge.textContent = tool.engine || 'Local API';
+				const recentLabel = document.createElement('span');
+				recentLabel.className = 'text-[11px] text-m3-on-surface-variant font-semibold';
+				recentLabel.textContent = grid.dataset.label || 'Recent';
+				header.append(engineBadge, recentLabel);
+
+				const heading = document.createElement('h3');
+				heading.className = 'text-base font-bold text-m3-on-surface mb-1 font-outfit truncate';
+				heading.textContent = tData[`tool.${tool.id}.title`] || tool.title;
+
+				const desc = document.createElement('p');
+				desc.className = 'text-m3-on-surface-variant text-sm leading-relaxed line-clamp-2';
+				desc.textContent = tData[`tool.${tool.id}.desc`] || tool.description;
+
+				card.append(header, heading, desc);
+				fragment.appendChild(card);
+			});
+			grid.replaceChildren(fragment);
 		}
 	}
 
@@ -901,49 +912,67 @@ const pageCopy = {
 						.map((id: string) => ALL_TOOLS.find((tool) => tool.id === id))
 						.filter((tool: ToolDefinition | undefined): tool is ToolDefinition => tool != null);
 
-					grid.innerHTML = favoriteTools
-						.map((tool: ToolDefinition) => {
-							const currentLang = grid.dataset.lang || 'en';
-							const href = currentLang === 'en' ? tool.href : `/${currentLang}${tool.href}`;
-							return `
-								<div class="group relative block p-5 bg-m3-surface-low hover:bg-m3-surface-container rounded-[24px] transition-colors duration-200 ease-m3">
-									<div class="flex items-center justify-between mb-2.5">
-										<span class="text-[11px] text-m3-on-secondary-container px-2.5 py-0.5 rounded-full bg-m3-secondary-container font-semibold">
-											${tool.engine || 'Local API'}
-										</span>
-										<button class="favorite-remove-btn relative z-20 inline-flex items-center justify-center w-9 h-9 rounded-full bg-m3-error-container text-m3-on-error-container hover:bg-m3-error hover:text-m3-on-error transition-colors cursor-pointer" data-id="${tool.id}" aria-label="Remove from favorites">
-											<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-										</button>
-									</div>
-									<h3 class="text-base font-bold text-m3-on-surface mb-1 font-outfit truncate">
-										<a href="${href}" class="before:absolute before:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary rounded-[24px]">
-											${tData['tool.' + tool.id + '.title'] || tool.title}
-										</a>
-									</h3>
-									<p class="text-m3-on-surface-variant text-sm leading-relaxed line-clamp-2">${tData['tool.' + tool.id + '.desc'] || tool.description}</p>
-								</div>
-							`;
-						})
-						.join('');
+					const currentLang = grid.dataset.lang || 'en';
+					const SVG_NS = 'http://www.w3.org/2000/svg';
+					const fragment = document.createDocumentFragment();
+					favoriteTools.forEach((tool: ToolDefinition) => {
+						const href = currentLang === 'en' ? tool.href : `/${currentLang}${tool.href}`;
+						const card = document.createElement('div');
+						card.className = 'group relative block p-5 bg-m3-surface-low hover:bg-m3-surface-container rounded-[24px] transition-colors duration-200 ease-m3';
 
-					grid.querySelectorAll('.favorite-remove-btn').forEach((btn) => {
-						btn.addEventListener('click', (e) => {
+						const header = document.createElement('div');
+						header.className = 'flex items-center justify-between mb-2.5';
+						const engineBadge = document.createElement('span');
+						engineBadge.className = 'text-[11px] text-m3-on-secondary-container px-2.5 py-0.5 rounded-full bg-m3-secondary-container font-semibold';
+						engineBadge.textContent = tool.engine || 'Local API';
+
+						const removeBtn = document.createElement('button');
+						removeBtn.type = 'button';
+						removeBtn.className = 'favorite-remove-btn relative z-20 inline-flex items-center justify-center w-9 h-9 rounded-full bg-m3-error-container text-m3-on-error-container hover:bg-m3-error hover:text-m3-on-error transition-colors cursor-pointer';
+						removeBtn.setAttribute('data-id', tool.id);
+						removeBtn.setAttribute('aria-label', 'Remove from favorites');
+						const heartSvg = document.createElementNS(SVG_NS, 'svg');
+						heartSvg.setAttribute('width', '14');
+						heartSvg.setAttribute('height', '14');
+						heartSvg.setAttribute('viewBox', '0 0 24 24');
+						heartSvg.setAttribute('fill', 'currentColor');
+						heartSvg.setAttribute('stroke', 'currentColor');
+						heartSvg.setAttribute('stroke-width', '2');
+						const heartPath = document.createElementNS(SVG_NS, 'path');
+						heartPath.setAttribute('d', 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z');
+						heartSvg.appendChild(heartPath);
+						removeBtn.appendChild(heartSvg);
+						removeBtn.addEventListener('click', (e) => {
 							e.preventDefault();
 							e.stopPropagation();
-							const toolId = btn.getAttribute('data-id');
-							if (toolId) {
-								const currentFavorites = JSON.parse(
-									localStorage.getItem('lumea_favorites') || '[]'
-								);
-								const updatedFavorites = currentFavorites.filter((id: string) => id !== toolId);
-								localStorage.setItem('lumea_favorites', JSON.stringify(updatedFavorites));
-								window.dispatchEvent(new Event('lumea:favorites-updated'));
-							}
+							const currentFavorites = JSON.parse(
+								localStorage.getItem('lumea_favorites') || '[]'
+							);
+							const updatedFavorites = currentFavorites.filter((id: string) => id !== tool.id);
+							localStorage.setItem('lumea_favorites', JSON.stringify(updatedFavorites));
+							window.dispatchEvent(new Event('lumea:favorites-updated'));
 						});
+						header.append(engineBadge, removeBtn);
+
+						const heading = document.createElement('h3');
+						heading.className = 'text-base font-bold text-m3-on-surface mb-1 font-outfit truncate';
+						const titleLink = document.createElement('a');
+						titleLink.href = href;
+						titleLink.className = 'before:absolute before:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary rounded-[24px]';
+						titleLink.textContent = tData[`tool.${tool.id}.title`] || tool.title;
+						heading.appendChild(titleLink);
+
+						const desc = document.createElement('p');
+						desc.className = 'text-m3-on-surface-variant text-sm leading-relaxed line-clamp-2';
+						desc.textContent = tData[`tool.${tool.id}.desc`] || tool.description;
+
+						card.append(header, heading, desc);
+						fragment.appendChild(card);
 					});
+					grid.replaceChildren(fragment);
 				} else {
 					section.classList.add('hidden');
-					grid.innerHTML = '';
+					grid.replaceChildren();
 				}
 			}
 		} catch {}
